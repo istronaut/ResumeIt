@@ -1,0 +1,311 @@
+"""Comprehensive backend verification suite for ResumeIt."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.connectors.local_ro import compute_local_fingerprint, discover_local_repos
+from backend.db.database import init_db
+from backend.models.jd_research import CompanyResearchDossier, ResearchSource, VerifiedClaim
+from backend.models.profile import (
+    AchievementItem,
+    ContactInfo,
+    CredentialItem,
+    EducationItem,
+    SkillsGroup,
+    UserProfile,
+)
+from backend.models.projects import ProjectBullet, ProjectFingerprint, ProjectIndexRecord, ProjectSource
+from backend.modules.m1_jd_research.parser import parse_jd
+from backend.modules.m1_jd_research.requirements_compiler import compile_requirements, parse_edited_markdown
+from backend.modules.m1_jd_research.verifier import verify_dossier
+from backend.modules.m2_project_index.ast_indexer import index_file_ast
+from backend.modules.m3_assembly.latex_compiler import compile_latex_sandboxed
+from backend.modules.m3_assembly.latex_renderer import escape_latex, render_jinja_template
+from backend.modules.m3_assembly.selector import build_cross_validation_selection
+from backend.security.http_guard import ReadOnlyGitHubClient, ReadOnlyViolationError, UnsafeUrlError, validate_public_url
+from backend.security.path_guard import PathSecurityError, is_secret_file, safe_read_text, validate_allowlist_root
+from backend.security.secret_scrubber import scrub_secrets
+
+
+def _sample_profile() -> UserProfile:
+    return UserProfile(
+        contact=ContactInfo(
+            full_name="Aarav Mehta",
+            location="San Francisco, CA",
+            email="aarav.mehta@pm.me",
+            phone="+1 (415) 890-4120",
+            github="https://github.com/aaravmehta",
+            linkedin="https://linkedin.com/in/aaravmehta",
+        ),
+        education=[
+            EducationItem(
+                institution="University of California, Berkeley",
+                degree="B.S. in Electrical Engineering & Computer Sciences",
+                location="Berkeley, CA",
+                gpa="3.92/4.00",
+                start_date="2020-08",
+                end_date="2024-05",
+                highlights=["Regents' & Chancellor's Scholar", "Coursework: Distributed Systems, OS"],
+            )
+        ],
+        achievements=[
+            AchievementItem(
+                category="scholastic",
+                title="Regents' & Chancellor's Scholar",
+                description="Top 1% incoming engineering cohort (2020-2024).",
+            )
+        ],
+        credentials=[
+            CredentialItem(
+                type="patent",
+                title="US Patent App. 18/412,908",
+                description="Zero-copy shared-memory ring buffer for telemetry (2025).",
+                domain_tags=["Backend", "Systems"],
+            ),
+            CredentialItem(
+                type="hackathon",
+                title="1st Place — ETHGlobal Systems Track",
+                description="Deterministic state-sync verifier built in Rust (2025).",
+                domain_tags=["Backend", "Systems"],
+            ),
+        ],
+        skills=SkillsGroup(
+            languages=["Go", "Rust", "C++", "Python", "SQL"],
+            infrastructure=["Kubernetes", "gRPC", "RocksDB", "Prometheus", "GitHub Actions"],
+        ),
+    )
+
+
+def _sample_projects() -> list[ProjectIndexRecord]:
+    return [
+        ProjectIndexRecord(
+            name="raft-kv-store",
+            display_locator="github.com/aaravmehta/raft-kv",
+            source=ProjectSource(type="github", repo_full_name="aaravmehta/raft-kv"),
+            fingerprint=ProjectFingerprint(method="github_commit_sha", fingerprint_hash="abc"),
+            index_status="code_verified",
+            tech_stack=["Go", "gRPC", "RocksDB"],
+            domains=["Backend", "Systems"],
+            stage3_bullets=[
+                ProjectBullet(
+                    domain_tags=["Backend", "Systems"],
+                    text="Implemented Raft consensus with leader election & log compaction (4.2ms p99 write latency; 99.94% pass rate).",
+                    metrics_mentioned=["4.2ms p99", "99.94%"],
+                    verification_tier="code_verified_with_readme_metric",
+                )
+            ],
+        ),
+        ProjectIndexRecord(
+            name="ui-demo-cards",
+            display_locator="local/web/ui-demo-cards",
+            source=ProjectSource(type="local", local_path="/tmp/ui-demo-cards"),
+            fingerprint=ProjectFingerprint(method="local_merkle_hash", fingerprint_hash="def"),
+            index_status="readme_scanned",
+            tech_stack=["React", "CSS"],
+            domains=["Frontend"],
+            stage3_bullets=[
+                ProjectBullet(
+                    domain_tags=["Frontend"],
+                    text="Built animated card gallery demo in React.",
+                    verification_tier="readme_only",
+                )
+            ],
+        ),
+    ]
+
+
+def test_path_guard_and_symlink_escape(tmp_path: Path):
+    allowed = tmp_path / "repos"
+    allowed.mkdir()
+    outside = tmp_path / "outside_secret.txt"
+    outside.write_text("TOP SECRET", encoding="utf-8")
+    evil_link = allowed / "escape.txt"
+    os.symlink(outside, evil_link)
+
+    canon = validate_allowlist_root(str(allowed))
+    with pytest.raises(PathSecurityError):
+        safe_read_text(evil_link, canon)
+    with pytest.raises(PathSecurityError):
+        validate_allowlist_root("/")
+
+    assert is_secret_file(".env") is True
+    assert is_secret_file(".env.example") is False
+    assert is_secret_file("keys/server.pem") is True
+    assert is_secret_file(".git/config") is True
+    assert is_secret_file("src/main.go") is False
+
+
+def test_secret_scrubber():
+    raw = "token = ghp_123456789012345678901234567890\napi_key = \"super_secret_value_999999\"\n"
+    scrubbed, count = scrub_secrets(raw)
+    assert count >= 2
+    assert "ghp_1234567890" not in scrubbed
+    assert "super_secret_value_999999" not in scrubbed
+
+
+@pytest.mark.asyncio
+async def test_readonly_github_client_blocks_writes():
+    client = ReadOnlyGitHubClient(token="github_pat_fake")
+    with pytest.raises(ReadOnlyViolationError):
+        await client.request("POST", "/repos/a/b/issues")
+    with pytest.raises(ReadOnlyViolationError):
+        await client.request("DELETE", "/repos/a/b")
+
+
+def test_ssrf_blocks_localhost():
+    with pytest.raises(UnsafeUrlError):
+        validate_public_url("http://127.0.0.1:8000/api/health")
+    with pytest.raises(UnsafeUrlError):
+        validate_public_url("file:///etc/passwd")
+
+
+def test_module1_deterministic_quote_verifier():
+    dossier = CompanyResearchDossier(
+        jd_id="jd_1",
+        company_name="Stripe",
+        sources=[
+            ResearchSource(
+                source_id="web_01",
+                url="https://stripe.com/blog/engineering",
+                display_url="stripe.com/blog/engineering",
+                title="Stripe Engineering",
+                retrieved_excerpt="Our teams measure tail latency (p99) and run fault-injection exercises before rollouts.",
+            )
+        ],
+        what_they_prefer=[
+            VerifiedClaim(
+                claim_text="Measures p99 tail latency and fault injection.",
+                source_id="web_01",
+                exact_quote="teams measure tail latency (p99) and run fault-injection exercises",
+            ),
+            VerifiedClaim(
+                claim_text="Hallucinated claim with fake quote.",
+                source_id="web_01",
+                exact_quote="stripe mandates 500 microservices in cobol",
+            ),
+            VerifiedClaim(
+                claim_text="Hallucinated claim citing unfetched source.",
+                source_id="web_99",
+                exact_quote="teams measure tail latency",
+            ),
+        ],
+    )
+    out = verify_dossier(dossier, {"web_01": dossier.sources[0].retrieved_excerpt})
+    assert len(out.what_they_prefer) == 1
+    assert out.what_they_prefer[0].quote_verified is True
+    assert out.omitted_unverified_claims_count == 2
+    assert out.grounding_status == "partially_verified"
+
+
+def test_module2_fingerprint_and_ast_indexer(tmp_path: Path):
+    repo = tmp_path / "sample_go"
+    repo.mkdir()
+    (repo / "go.mod").write_text("module example.com/sample\n", encoding="utf-8")
+    go_file = repo / "election.go"
+    go_file.write_text("package raft\n\ntype Node struct{}\nfunc (n *Node) RequestVote() error { return nil }\n", encoding="utf-8")
+
+    mode, repos = discover_local_repos(str(tmp_path))
+    assert mode == "parent_directory_repos"
+    assert repo in repos
+
+    fp1 = compute_local_fingerprint(repo, str(tmp_path), [])
+    fp2 = compute_local_fingerprint(repo, str(tmp_path), [])
+    assert fp1["fingerprint_hash"] == fp2["fingerprint_hash"]
+
+    ast = index_file_ast("election.go", go_file.read_text(encoding="utf-8"))
+    assert ast is not None
+    assert any(s.name == "RequestVote" for s in ast.symbols)
+
+
+def test_latex_escape_and_write18_blocked():
+    escaped = escape_latex("Latency 99.94% & $1,800 _key_ #1 ~ ^ {a}")
+    assert r"\%" in escaped and r"\&" in escaped and r"\$" in escaped and r"\_" in escaped
+
+    evil_tex = r"\documentclass{article}\begin{document}\immediate\write18{id}\end{document}"
+    res = compile_latex_sandboxed(evil_tex)
+    assert res.status == "error"
+    assert any("unsafe" in e.message.lower() for e in res.log_errors)
+
+
+@pytest.mark.parametrize("tpl_name", ["jakes-resume.tex", "deedy-minimal.tex", "academic-systems.tex"])
+def test_all_builtin_templates_compile_to_one_page_pdf(tpl_name: str, tmp_path: Path):
+    tpl_path = Path(__file__).resolve().parent.parent / "storage" / "templates" / tpl_name
+    assert tpl_path.exists()
+
+    profile = _sample_profile()
+    projects = _sample_projects()
+    selection = build_cross_validation_selection(projects=projects, profile=profile)
+    tex = render_jinja_template(tpl_path.read_text(encoding="utf-8"), selection.canonical_content)
+    pdf_out = tmp_path / f"{tpl_name}.pdf"
+    res = compile_latex_sandboxed(tex, engine="pdflatex", output_pdf_path=pdf_out)
+
+    assert res.status == "success", f"{tpl_name} failed: {res.log_errors}"
+    assert res.page_count == 1
+    assert pdf_out.exists() and pdf_out.stat().st_size > 1000
+
+
+@pytest.mark.asyncio
+async def test_cross_validation_excludes_frontend_only_and_api_roundtrip(tmp_path: Path, monkeypatch):
+    import backend.config as cfg
+    import backend.db.database as dbmod
+
+    test_db = tmp_path / "test_resumeit.db"
+    monkeypatch.setattr(cfg, "DB_PATH", test_db)
+    monkeypatch.setattr(dbmod, "DB_PATH", test_db)
+    init_db(test_db)
+
+    parsed = await parse_jd(
+        raw_text=(
+            "Role: Senior Software Engineer, Core Systems\n"
+            "Company: Stripe\n"
+            "We build distributed storage and consensus services in Go and Rust with p99 < 10ms SLAs."
+        )
+    )
+    req_spec = compile_requirements(parsed)
+    assert "requirements.md" not in req_spec.rendered_markdown  # clean header
+    updated = parse_edited_markdown(req_spec.rendered_markdown + "\n- Extra metric rule\n", req_spec)
+    assert updated.user_edited is True
+
+    selection = build_cross_validation_selection(
+        projects=_sample_projects(),
+        profile=_sample_profile(),
+        parsed_jd=parsed,
+        req_spec=req_spec,
+    )
+    statuses = {d.name: d.status for d in selection.project_decisions}
+    assert statuses["raft-kv-store"] == "included"
+    assert statuses["ui-demo-cards"] == "filtered_out"
+
+    # Full FastAPI smoke test
+    from backend.main import app
+
+    client = TestClient(app)
+    assert client.get("/api/health").json() == {"status": "ok"}
+    tpls = client.get("/api/templates").json()
+    assert len(tpls) == 3
+
+    saved_profile = client.put("/api/profile", json=_sample_profile().model_dump()).json()
+    assert saved_profile["contact"]["full_name"] == "Aarav Mehta"
+
+    jd_res = client.post(
+        "/api/jds/parse",
+        json={"raw_text": "Role: Systems Engineer\nCompany: Stripe\nGo, Rust, Kubernetes, p99 latency."},
+    ).json()
+    jd_id = jd_res["parsed_jd"]["jd_id"]
+
+    resume = client.post("/api/resumes/assemble", json={"jd_id": jd_id}).json()
+    rsm_id = resume["resume_id"]
+    assert resume["active_version"]["compilation"]["status"] == "success"
+    assert resume["active_version"]["compilation"]["page_count"] == 1
+
+    pdf_resp = client.get(f"/api/resumes/{rsm_id}/pdf")
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.headers["content-type"] == "application/pdf"
+
+    archive = client.get("/api/archive").json()
+    assert any(a["resume_id"] == rsm_id for a in archive)
