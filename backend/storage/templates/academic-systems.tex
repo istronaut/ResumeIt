@@ -1,0 +1,95 @@
+\documentclass[letterpaper,10pt]{article}
+
+\usepackage[letterpaper, top=0.5in, bottom=0.45in, left=0.55in, right=0.55in]{geometry}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\pagestyle{empty}
+\raggedright
+\raggedbottom
+\setlength{\parindent}{0pt}
+
+\titleformat{\section}{
+  \vspace{6pt}\normalsize\bfseries\scshape
+}{}{0em}{}[\vspace{-2pt}\hrule height 0.5pt\vspace{3pt}]
+
+\begin{document}
+
+\begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}
+  {\LARGE \bfseries \VAR{header.full_name | latex}} & {\small \VAR{header.location | latex}} \\
+  {\small \VAR{header.email | latex}\BLOCK{if header.phone} $\cdot$ \VAR{header.phone | latex}\BLOCK{endif}} & {\small \VAR{header.links_line | latex}} \\
+\end{tabular*}
+\vspace{4pt}
+\hrule height 1pt
+\vspace{2pt}
+
+\BLOCK{if education}
+\section{Education}
+\BLOCK{for edu in education}
+\begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}
+  \textbf{\VAR{edu.institution | latex}} --- \VAR{edu.degree | latex} & \VAR{edu.date_range | latex} \\
+\end{tabular*}
+\BLOCK{if edu.gpa}
+{\small GPA: \VAR{edu.gpa | latex}}\BLOCK{if edu.highlights} $\cdot$ \VAR{edu.highlights_line | latex}\BLOCK{endif}\par
+\BLOCK{elif edu.highlights}
+{\small \VAR{edu.highlights_line | latex}}\par
+\BLOCK{endif}
+\vspace{2pt}
+\BLOCK{endfor}
+\BLOCK{endif}
+
+\BLOCK{if credentials_and_achievements}
+\section{Publications, Patents \& Honors}
+\begin{itemize}[leftmargin=1.25em, itemsep=1.5pt, topsep=2pt, parsep=0pt, label={$\bullet$}]
+\BLOCK{for item in credentials_and_achievements}
+  \item \small \textbf{[\VAR{item.label | latex}]} \VAR{item.text | latex}
+\BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+
+\BLOCK{if experience}
+\section{Research \& Engineering Experience}
+\BLOCK{for exp in experience}
+\begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}
+  \textbf{\VAR{exp.company | latex}} --- \textit{\VAR{exp.role | latex}} & \VAR{exp.date_range | latex} \\
+\end{tabular*}
+\BLOCK{if exp.bullets}
+\begin{itemize}[leftmargin=1.25em, itemsep=1pt, topsep=2pt, parsep=0pt, label={$\bullet$}]
+\BLOCK{for b in exp.bullets}
+  \item \small \VAR{b | latex}
+\BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+\vspace{2pt}
+\BLOCK{endfor}
+\BLOCK{endif}
+
+\BLOCK{if projects}
+\section{Selected Systems \& Open-Source Projects}
+\BLOCK{for proj in projects}
+\begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}
+  \textbf{\VAR{proj.name | latex}}\BLOCK{if proj.tech_stack_line} (\textit{\small \VAR{proj.tech_stack_line | latex}})\BLOCK{endif} & {\small\texttt{\VAR{proj.locator_display | latex}}} \\
+\end{tabular*}
+\BLOCK{if proj.bullets}
+\begin{itemize}[leftmargin=1.25em, itemsep=1pt, topsep=2pt, parsep=0pt, label={$\bullet$}]
+\BLOCK{for b in proj.bullets}
+  \item \small \VAR{b | latex}
+\BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+\vspace{2pt}
+\BLOCK{endfor}
+\BLOCK{endif}
+
+\BLOCK{if skills_grouped}
+\section{Technical Skills}
+\small
+\BLOCK{for grp in skills_grouped}
+\textbf{\VAR{grp.category | latex}:} \VAR{grp.items_line | latex}\BLOCK{if not loop.last} \\ \BLOCK{endif}
+\BLOCK{endfor}
+\BLOCK{endif}
+
+\end{document}

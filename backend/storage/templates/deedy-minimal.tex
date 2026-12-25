@@ -1,0 +1,101 @@
+\documentclass[letterpaper,10pt]{article}
+
+\usepackage[letterpaper, top=0.45in, bottom=0.42in, left=0.52in, right=0.52in]{geometry}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage[hidelinks]{hyperref}
+\usepackage[utf8]{inputenc}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{xcolor}
+
+\definecolor{ink}{HTML}{111111}
+\definecolor{muted}{HTML}{525252}
+\definecolor{rulegray}{HTML}{C4C4C4}
+
+\pagestyle{empty}
+\raggedright
+\raggedbottom
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{0pt}
+
+\titleformat{\section}{
+  \vspace{4pt}\color{ink}\large\bfseries
+}{}{0em}{\MakeUppercase}[\color{rulegray}\titlerule\vspace{2pt}]
+
+\newcommand{\dentry}[2]{
+  \begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}
+    \textbf{#1} & {\small\color{muted} #2}
+  \end{tabular*}\vspace{-4pt}
+}
+
+\begin{document}
+\color{ink}
+
+\begin{center}
+  {\Huge \bfseries \VAR{header.full_name | latex}} \\ \vspace{3pt}
+  {\small \color{muted} \VAR{header.contact_line | latex}}
+\end{center}
+\vspace{2pt}
+{\color{ink}\hrule height 0.8pt}
+\vspace{4pt}
+
+\BLOCK{if education}
+\section{Education}
+\BLOCK{for edu in education}
+\dentry{\VAR{edu.institution | latex} --- \normalfont\small \VAR{edu.degree | latex}\BLOCK{if edu.gpa} (GPA: \VAR{edu.gpa | latex})\BLOCK{endif}}{\VAR{edu.date_range | latex}}
+\BLOCK{if edu.highlights}
+\vspace{4pt}{\small\color{muted}\VAR{edu.highlights_line | latex}}\par
+\BLOCK{endif}
+\vspace{3pt}
+\BLOCK{endfor}
+\BLOCK{endif}
+
+\BLOCK{if experience}
+\section{Experience}
+\BLOCK{for exp in experience}
+\dentry{\VAR{exp.company | latex} --- \normalfont\textit{\small \VAR{exp.role | latex}}}{\VAR{exp.date_range | latex}}
+\BLOCK{if exp.bullets}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=2pt, parsep=0pt, label={$\bullet$}]
+\BLOCK{for b in exp.bullets}
+  \item \small \VAR{b | latex}
+\BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+\vspace{2pt}
+\BLOCK{endfor}
+\BLOCK{endif}
+
+\BLOCK{if projects}
+\section{Engineering Projects}
+\BLOCK{for proj in projects}
+\dentry{\VAR{proj.name | latex}\BLOCK{if proj.tech_stack_line} \normalfont\small\color{muted} $|$ \VAR{proj.tech_stack_line | latex}\BLOCK{endif}}{\texttt{\VAR{proj.locator_display | latex}}}
+\BLOCK{if proj.bullets}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=2pt, parsep=0pt, label={$\bullet$}]
+\BLOCK{for b in proj.bullets}
+  \item \small \VAR{b | latex}
+\BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+\vspace{3pt}
+\BLOCK{endfor}
+\BLOCK{endif}
+
+\BLOCK{if credentials_and_achievements}
+\section{Credentials \& Achievements}
+\begin{itemize}[leftmargin=1.2em, itemsep=1.5pt, topsep=2pt, parsep=0pt, label={$\bullet$}]
+\BLOCK{for item in credentials_and_achievements}
+  \item \small \textbf{\VAR{item.label | latex}:} \VAR{item.text | latex}
+\BLOCK{endfor}
+\end{itemize}
+\BLOCK{endif}
+
+\BLOCK{if skills_grouped}
+\section{Technical Skills}
+\small
+\BLOCK{for grp in skills_grouped}
+\textbf{\VAR{grp.category | latex}:} \VAR{grp.items_line | latex}\BLOCK{if not loop.last} \\ \BLOCK{endif}
+\BLOCK{endfor}
+\BLOCK{endif}
+
+\end{document}

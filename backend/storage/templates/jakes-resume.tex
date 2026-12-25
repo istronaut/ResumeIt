@@ -1,0 +1,129 @@
+\documentclass[letterpaper,10.5pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{tabularx}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage[letterpaper, top=0.45in, bottom=0.42in, left=0.5in, right=0.5in]{geometry}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\urlstyle{same}
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+\titleformat{\section}{
+  \vspace{-6pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+\newcommand{\resumeItem}[1]{
+  \item\small{#1 \vspace{-2pt}}
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.99\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & \small #2 \\
+      \textit{\small #3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-6pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \vspace{-2pt}\item
+    \begin{tabular*}{0.99\textwidth}{l@{\extracolsep{\fill}}r}
+      \small #1 & \small #2 \\
+    \end{tabular*}\vspace{-6pt}
+}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.0in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}[leftmargin=0.18in, label={$\bullet$}]}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-4pt}}
+
+\begin{document}
+
+\begin{center}
+  {\Huge \scshape \VAR{header.full_name | latex}} \\ \vspace{3pt}
+  \small
+  \VAR{header.contact_line | latex}
+\end{center}
+
+\BLOCK{if education}
+\section{Education}
+\resumeSubHeadingListStart
+\BLOCK{for edu in education}
+  \resumeSubheading
+    {\VAR{edu.institution | latex}}{\VAR{edu.date_range | latex}}
+    {\VAR{edu.degree | latex}\BLOCK{if edu.gpa} (GPA: \VAR{edu.gpa | latex})\BLOCK{endif}}{\VAR{edu.location | latex}}
+  \BLOCK{if edu.highlights}
+  \vspace{1pt}
+  {\small \VAR{edu.highlights_line | latex}}
+  \vspace{2pt}
+  \BLOCK{endif}
+\BLOCK{endfor}
+\resumeSubHeadingListEnd
+\BLOCK{endif}
+
+\BLOCK{if experience}
+\section{Experience}
+\resumeSubHeadingListStart
+\BLOCK{for exp in experience}
+  \resumeSubheading
+    {\VAR{exp.company | latex}}{\VAR{exp.date_range | latex}}
+    {\VAR{exp.role | latex}}{\VAR{exp.location | latex}}
+  \BLOCK{if exp.bullets}
+  \resumeItemListStart
+  \BLOCK{for b in exp.bullets}
+    \resumeItem{\VAR{b | latex}}
+  \BLOCK{endfor}
+  \resumeItemListEnd
+  \BLOCK{endif}
+\BLOCK{endfor}
+\resumeSubHeadingListEnd
+\BLOCK{endif}
+
+\BLOCK{if projects}
+\section{Selected Engineering Projects}
+\resumeSubHeadingListStart
+\BLOCK{for proj in projects}
+  \resumeProjectHeading
+    {\textbf{\VAR{proj.name | latex}}\BLOCK{if proj.tech_stack_line} $|$ \emph{\VAR{proj.tech_stack_line | latex}}\BLOCK{endif}}{\texttt{\small \VAR{proj.locator_display | latex}}}
+  \BLOCK{if proj.bullets}
+  \resumeItemListStart
+  \BLOCK{for b in proj.bullets}
+    \resumeItem{\VAR{b | latex}}
+  \BLOCK{endfor}
+  \resumeItemListEnd
+  \BLOCK{endif}
+\BLOCK{endfor}
+\resumeSubHeadingListEnd
+\BLOCK{endif}
+
+\BLOCK{if credentials_and_achievements}
+\section{Credentials \& Achievements}
+\resumeItemListStart
+\BLOCK{for item in credentials_and_achievements}
+  \resumeItem{\textbf{\VAR{item.label | latex}:} \VAR{item.text | latex}}
+\BLOCK{endfor}
+\resumeItemListEnd
+\BLOCK{endif}
+
+\BLOCK{if skills_grouped}
+\section{Technical Skills}
+\begin{itemize}[leftmargin=0.0in, label={}]
+  \small{\item{
+\BLOCK{for grp in skills_grouped}
+    \textbf{\VAR{grp.category | latex}:} \VAR{grp.items_line | latex}\BLOCK{if not loop.last} \\ \vspace{1pt}\BLOCK{endif}
+\BLOCK{endfor}
+  }}
+\end{itemize}
+\BLOCK{endif}
+
+\end{document}
