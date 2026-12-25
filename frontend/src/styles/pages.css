@@ -1,0 +1,198 @@
+@layer pages {
+  /* Resume Builder Split Workspace */
+  .builder-split {
+    display: grid;
+    grid-template-columns: minmax(0, 8fr) minmax(320px, 4fr);
+    min-block-size: calc(100dvh - var(--topbar-height));
+  }
+
+  .builder-canvas-pane {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-surface-low);
+    border-inline-end: 1px solid var(--color-surface-highest);
+    min-inline-size: 0;
+  }
+
+  .builder-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding-inline: var(--page-margin);
+    padding-block: var(--space-sm);
+    background-color: var(--color-surface-lowest);
+    border-block-end: 1px solid var(--color-surface-highest);
+  }
+
+  .builder-preview-scroll {
+    flex: 1;
+    padding: var(--space-lg);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-lg);
+  }
+
+  .paper-sheet {
+    inline-size: 100%;
+    max-inline-size: 780px;
+    background-color: #ffffff;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-paper);
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+  }
+
+  .paper-sheet canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  .builder-editor-pane {
+    flex: 1;
+    padding: var(--space-md) var(--space-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-block-size: 0;
+  }
+
+  .cm-host {
+    flex: 1;
+    min-block-size: 620px;
+    border: 1px solid var(--color-surface-highest);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-lowest);
+    overflow: hidden;
+  }
+
+  .cm-host .cm-editor {
+    block-size: 100%;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono-md);
+  }
+
+  /* Agent Chat Side Pane */
+  .agent-pane {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-surface-lowest);
+    block-size: calc(100dvh - var(--topbar-height));
+    position: sticky;
+    inset-block-start: var(--topbar-height);
+  }
+
+  .agent-pane__header {
+    padding: var(--space-md);
+    border-block-end: 1px solid var(--color-surface-highest);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+
+  .agent-pane__thread {
+    flex: 1;
+    padding: var(--space-md);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
+  .chat-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .chat-msg--user {
+    align-items: flex-end;
+  }
+
+  .chat-msg__label {
+    font-size: var(--text-label-md);
+    font-weight: 500;
+    color: var(--color-on-surface-variant);
+  }
+
+  .chat-msg__bubble {
+    padding: 12px var(--space-md);
+    border-radius: var(--radius-md);
+    font-size: var(--text-body-md);
+    line-height: 1.45;
+  }
+
+  .chat-msg__bubble--assistant {
+    background-color: var(--color-surface-low);
+    border: 1px solid var(--color-surface-highest);
+  }
+
+  .chat-msg__bubble--user {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    max-inline-size: 92%;
+  }
+
+  .agent-pane__composer {
+    padding: var(--space-md);
+    border-block-start: 1px solid var(--color-surface-highest);
+    background-color: var(--color-surface-low);
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-sm);
+  }
+
+  .empty-state {
+    max-inline-size: 460px;
+    margin-block: var(--space-section);
+    padding: var(--space-xl);
+    background-color: var(--color-surface-lowest);
+    border: 1px solid var(--color-surface-highest);
+    border-radius: var(--radius-md);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-md);
+  }
+
+  .profile-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+  }
+
+  .code-pre {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono-sm);
+    line-height: 1.55;
+    background-color: var(--color-surface-low);
+    border: 1px solid var(--color-surface-highest);
+    border-radius: var(--radius-default);
+    padding: var(--space-md);
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  @media (max-width: 1024px) {
+    .builder-split {
+      grid-template-columns: 1fr;
+    }
+
+    .agent-pane {
+      position: static;
+      block-size: auto;
+      border-block-start: 1px solid var(--color-surface-highest);
+    }
+
+    .builder-canvas-pane {
+      border-inline-end: none;
+    }
+  }
+}
