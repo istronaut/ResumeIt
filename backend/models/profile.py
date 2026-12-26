@@ -66,6 +66,7 @@ class ContactInfo(BaseModel):
     linkedin: str = ""
     github: str = ""
     portfolio: Optional[str] = None
+    leetcode: Optional[str] = None
     other_links: list[SocialLink] = Field(default_factory=list)
 
 

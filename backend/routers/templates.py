@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,7 @@ from pydantic import BaseModel
 from backend.config import OUTPUT_DIR, TEMPLATES_DIR
 from backend.db.database import get_conn
 from backend.models.common import new_id, utc_now_iso
+from backend.models.profile import UserProfile
 from backend.models.resume import (
     CanonicalCredentialEntry,
     CanonicalProjectEntry,
@@ -28,6 +30,7 @@ from backend.modules.m3_assembly.latex_renderer import (
     render_jinja_template,
     validate_safe_latex_source,
 )
+from backend.routers.profile import load_profile
 
 router = APIRouter(prefix="/api/templates", tags=["templates"])
 
@@ -43,18 +46,73 @@ class UpdateTemplateSourceRequest(BaseModel):
     tex_source: str
 
 
-def _sample_preview_content() -> CanonicalResumeContent:
-    """Deterministic sample content used to render template previews once per content hash."""
-    return CanonicalResumeContent(
-        header={
+def _clean_link(val: str | None) -> str:
+    if not val:
+        return ""
+    return val.strip().replace("https://", "").replace("http://", "").rstrip("/")
+
+
+def _profile_preview_slice(profile: UserProfile) -> dict[str, Any]:
+    return {
+        "contact": profile.contact.model_dump(),
+        "education": [e.model_dump() for e in profile.education],
+    }
+
+
+def _sample_preview_content(profile: UserProfile | None = None) -> CanonicalResumeContent:
+    """Build preview content using user's actual contact, socials, and education (falling back to sample data if empty)."""
+    prof = profile or load_profile()
+    c = prof.contact
+
+    full_name = c.full_name.strip() or "Aarav Mehta"
+    location = c.location.strip()
+    email = c.email.strip()
+    phone = c.phone.strip()
+    gh = _clean_link(c.github)
+    if gh and "/" not in gh:
+        gh = f"github.com/{gh}"
+    li = _clean_link(c.linkedin)
+    pf = _clean_link(c.portfolio)
+    lc = _clean_link(c.leetcode)
+
+    has_any_contact = any([c.full_name.strip(), location, email, phone, gh, li, pf, lc])
+    if has_any_contact:
+        contact_parts = [p for p in [location, email, phone, gh, li, pf, lc] if p]
+        links_parts = [p for p in [gh, li, pf, lc] if p]
+        header = {
+            "full_name": full_name,
+            "location": location,
+            "email": email,
+            "phone": phone,
+            "contact_line": " · ".join(contact_parts) if contact_parts else "Email · Phone · GitHub · LinkedIn",
+            "links_line": " · ".join(links_parts),
+        }
+    else:
+        header = {
             "full_name": "Aarav Mehta",
             "location": "San Francisco, CA",
             "email": "aarav.mehta@pm.me",
             "phone": "+1 (415) 890-4120",
             "contact_line": "San Francisco, CA · aarav.mehta@pm.me · +1 (415) 890-4120 · github.com/aaravmehta · linkedin.com/in/aaravmehta",
             "links_line": "github.com/aaravmehta · linkedin.com/in/aaravmehta",
-        },
-        education=[
+        }
+
+    if prof.education and any(e.institution.strip() or e.degree.strip() for e in prof.education):
+        education = [
+            {
+                "institution": e.institution.strip() or "University",
+                "degree": e.degree.strip(),
+                "location": e.location.strip(),
+                "gpa": e.gpa,
+                "date_range": f"{e.start_date} -- {e.end_date}" if (e.start_date and e.end_date) else (e.end_date or e.start_date or ""),
+                "highlights": e.highlights,
+                "highlights_line": " · ".join(e.highlights),
+            }
+            for e in prof.education
+            if e.institution.strip() or e.degree.strip()
+        ]
+    else:
+        education = [
             {
                 "institution": "University of California, Berkeley",
                 "degree": "B.S. in Electrical Engineering & Computer Sciences",
@@ -64,7 +122,11 @@ def _sample_preview_content() -> CanonicalResumeContent:
                 "highlights": ["Regents' & Chancellor's Scholar", "Coursework: Distributed Systems, Operating Systems, Database Internals"],
                 "highlights_line": "Regents' & Chancellor's Scholar · Coursework: Distributed Systems, Operating Systems, Database Internals",
             }
-        ],
+        ]
+
+    return CanonicalResumeContent(
+        header=header,
+        education=education,
         experience=[],
         projects=[
             CanonicalProjectEntry(
@@ -117,8 +179,10 @@ def _preview_paths(template_id: str) -> tuple[Path, Path]:
     )
 
 
-def _tex_hash(tex_source: str) -> str:
-    return hashlib.sha256(tex_source.encode("utf-8")).hexdigest()
+def _preview_digest(tex_source: str, profile: UserProfile | None = None) -> str:
+    prof = profile or load_profile()
+    blob = json.dumps({"tex": tex_source, "profile": _profile_preview_slice(prof)}, sort_keys=True)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
 def ensure_template_preview(
@@ -126,9 +190,10 @@ def ensure_template_preview(
     tex_path: Path,
     force: bool = False,
 ) -> tuple[Path, str, CompilationResult | None]:
-    """Generate template preview PDF once and reuse cached PDF until template .tex changes."""
+    """Generate template preview PDF once and reuse cached PDF until template .tex or profile contact/education changes."""
     tex_source = tex_path.read_text(encoding="utf-8")
-    digest = _tex_hash(tex_source)
+    profile = load_profile()
+    digest = _preview_digest(tex_source, profile)
     pdf_path, hash_path = _preview_paths(manifest.template_id)
 
     if not force and pdf_path.exists() and hash_path.exists():
@@ -136,7 +201,7 @@ def ensure_template_preview(
             return pdf_path, digest, None
 
     if manifest.render_mode == "jinja_structured":
-        rendered = render_jinja_template(tex_source, _sample_preview_content())
+        rendered = render_jinja_template(tex_source, _sample_preview_content(profile))
     else:
         rendered = tex_source
 
@@ -281,7 +346,7 @@ def get_template_source(template_id: str) -> dict[str, Any]:
     return {
         "manifest": m.model_dump(),
         "tex_source": tex_source,
-        "preview_hash": _tex_hash(tex_source),
+        "preview_hash": _preview_digest(tex_source),
     }
 
 

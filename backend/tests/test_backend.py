@@ -452,6 +452,22 @@ def test_template_preview_caching_rename_edit_and_delete(tmp_path: Path, monkeyp
     assert p2.status_code == 200
     assert pdf_file.stat().st_mtime_ns == mtime_1
 
+    # 1b. Updating profile contact/socials/education regenerates cached preview with user's details
+    prof = _sample_profile()
+    prof.contact.full_name = "Ishaan Singh"
+    prof.contact.portfolio = "https://ishaan.dev"
+    prof.contact.leetcode = "https://leetcode.com/u/istronaut"
+    client.put("/api/profile", json=prof.model_dump())
+    time.sleep(0.05)
+    p3 = client.get("/api/templates/tpl_jakes_resume/preview")
+    assert p3.status_code == 200
+    assert pdf_file.stat().st_mtime_ns != mtime_1
+    from pypdf import PdfReader
+    extracted_preview = "".join((pg.extract_text() or "") for pg in PdfReader(str(pdf_file)).pages)
+    assert "Ishaan Singh" in extracted_preview
+    assert "ishaan.dev" in extracted_preview
+    assert "leetcode.com/u/istronaut" in extracted_preview
+
     # 2. Upload custom template -> generates preview immediately
     sample_tex = r"\documentclass{article}\begin{document}Hello Template v1\end{document}"
     up = client.post(

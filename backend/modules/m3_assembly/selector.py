@@ -226,6 +226,7 @@ def build_cross_validation_selection(
             contact.github.replace("https://", "").replace("http://", ""),
             contact.linkedin.replace("https://", "").replace("http://", ""),
             (contact.portfolio or "").replace("https://", "").replace("http://", ""),
+            (contact.leetcode or "").replace("https://", "").replace("http://", ""),
         ]
         if p
     ]
@@ -233,6 +234,8 @@ def build_cross_validation_selection(
         p for p in [
             contact.github.replace("https://", "").replace("http://", ""),
             contact.linkedin.replace("https://", "").replace("http://", ""),
+            (contact.portfolio or "").replace("https://", "").replace("http://", ""),
+            (contact.leetcode or "").replace("https://", "").replace("http://", ""),
         ]
         if p
     ]
