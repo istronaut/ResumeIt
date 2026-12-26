@@ -81,6 +81,7 @@ interface ProfileSourcesPageProps {
 
 export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: ProfileSourcesPageProps) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [skillsDraft, setSkillsDraft] = useState({ languages: '', infrastructure: '', frameworks: '' });
   const [sources, setSources] = useState<DataSourcesConfig | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -127,6 +128,11 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
   async function loadAll() {
     const [p, s] = await Promise.all([api.getProfile(), api.getSources()]);
     setProfile(p);
+    setSkillsDraft({
+      languages: p.skills.languages.join(', '),
+      infrastructure: p.skills.infrastructure.join(', '),
+      frameworks: p.skills.frameworks.join(', '),
+    });
     setSources(s);
   }
 
@@ -134,12 +140,33 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
     void loadAll();
   }, []);
 
+  function parseCsv(raw: string): string[] {
+    return raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
   async function handleSaveProfile() {
     if (!profile) return;
     setSaving(true);
     try {
-      const updated = await api.updateProfile(profile);
+      const payload: UserProfile = {
+        ...profile,
+        skills: {
+          ...profile.skills,
+          languages: parseCsv(skillsDraft.languages),
+          infrastructure: parseCsv(skillsDraft.infrastructure),
+          frameworks: parseCsv(skillsDraft.frameworks),
+        },
+      };
+      const updated = await api.updateProfile(payload);
       setProfile(updated);
+      setSkillsDraft({
+        languages: updated.skills.languages.join(', '),
+        infrastructure: updated.skills.infrastructure.join(', '),
+        frameworks: updated.skills.frameworks.join(', '),
+      });
       notify('Profile saved.');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Save failed.');
@@ -786,11 +813,13 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <input
                   type="text"
                   className="folio-input"
-                  value={profile.skills.languages.join(', ')}
-                  onChange={(e) =>
+                  placeholder="Go, Rust, Python, TypeScript, SQL"
+                  value={skillsDraft.languages}
+                  onChange={(e) => setSkillsDraft((prev) => ({ ...prev, languages: e.target.value }))}
+                  onBlur={() =>
                     setProfile({
                       ...profile,
-                      skills: { ...profile.skills, languages: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) },
+                      skills: { ...profile.skills, languages: parseCsv(skillsDraft.languages) },
                     })
                   }
                 />
@@ -800,11 +829,13 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <input
                   type="text"
                   className="folio-input"
-                  value={profile.skills.infrastructure.join(', ')}
-                  onChange={(e) =>
+                  placeholder="Docker, Kubernetes, Prometheus, GitHub Actions"
+                  value={skillsDraft.infrastructure}
+                  onChange={(e) => setSkillsDraft((prev) => ({ ...prev, infrastructure: e.target.value }))}
+                  onBlur={() =>
                     setProfile({
                       ...profile,
-                      skills: { ...profile.skills, infrastructure: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) },
+                      skills: { ...profile.skills, infrastructure: parseCsv(skillsDraft.infrastructure) },
                     })
                   }
                 />
@@ -814,11 +845,13 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <input
                   type="text"
                   className="folio-input"
-                  value={profile.skills.frameworks.join(', ')}
-                  onChange={(e) =>
+                  placeholder="React, FastAPI, Three.js, PyTorch"
+                  value={skillsDraft.frameworks}
+                  onChange={(e) => setSkillsDraft((prev) => ({ ...prev, frameworks: e.target.value }))}
+                  onBlur={() =>
                     setProfile({
                       ...profile,
-                      skills: { ...profile.skills, frameworks: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) },
+                      skills: { ...profile.skills, frameworks: parseCsv(skillsDraft.frameworks) },
                     })
                   }
                 />
