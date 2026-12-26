@@ -2,12 +2,36 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import type {
   AchievementItem,
+  CompilationLogError,
   CredentialItem,
   DataSourcesConfig,
   LatexTemplateManifest,
   UserProfile,
 } from '../api/types';
+import { LatexEditor } from '../components/builder/LatexEditor';
+import { PdfCanvasPreview } from '../components/builder/PdfCanvasPreview';
 import { Dialog } from '../components/ui/Dialog';
+
+function TextCursorIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6.5 3.5h7" />
+      <path d="M10 3.5v13" />
+      <path d="M6.5 16.5h7" />
+      <path d="M8 10h4" />
+    </svg>
+  );
+}
 
 interface ProfileSourcesPageProps {
   templates: LatexTemplateManifest[];
@@ -45,7 +69,20 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
     description: '',
     domain_tags: [],
   });
-  const [browseTpl, setBrowseTpl] = useState<{ name: string; tex: string } | null>(null);
+  const [previewTpl, setPreviewTpl] = useState<{
+    template_id: string;
+    name: string;
+    filename: string;
+    tex: string;
+    originalTex: string;
+    previewHash: string;
+  } | null>(null);
+  const [previewMode, setPreviewMode] = useState<'preview' | 'latex'>('preview');
+  const [savingTplSource, setSavingTplSource] = useState(false);
+  const [tplCompileErrors, setTplCompileErrors] = useState<CompilationLogError[]>([]);
+  const [renameTarget, setRenameTarget] = useState<LatexTemplateManifest | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [renaming, setRenaming] = useState(false);
 
   async function loadAll() {
     const [p, s] = await Promise.all([api.getProfile(), api.getSources()]);
@@ -128,9 +165,80 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
     }
   }
 
-  async function handleBrowseTemplate(t: LatexTemplateManifest) {
-    const res = await api.getTemplateSource(t.template_id);
-    setBrowseTpl({ name: res.manifest.name, tex: res.tex_source });
+  async function handleOpenPreviewTemplate(t: LatexTemplateManifest) {
+    try {
+      const res = await api.getTemplateSource(t.template_id);
+      setTplCompileErrors([]);
+      setPreviewMode('preview');
+      setPreviewTpl({
+        template_id: res.manifest.template_id,
+        name: res.manifest.name,
+        filename: res.manifest.filename,
+        tex: res.tex_source,
+        originalTex: res.tex_source,
+        previewHash: res.preview_hash,
+      });
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not load template.');
+    }
+  }
+
+  async function handleSaveTemplateSource() {
+    if (!previewTpl) return;
+    setSavingTplSource(true);
+    setTplCompileErrors([]);
+    try {
+      const res = await api.updateTemplateSource(previewTpl.template_id, previewTpl.tex);
+      setPreviewTpl({
+        ...previewTpl,
+        tex: res.tex_source,
+        originalTex: res.tex_source,
+        previewHash: res.preview_hash,
+      });
+      onTemplatesChanged();
+      if (res.compilation && res.compilation.status !== 'success') {
+        setTplCompileErrors(res.compilation.log_errors || [{ message: 'Preview compilation failed.' }]);
+        notify('Saved template, but preview compilation reported errors.');
+      } else {
+        setPreviewMode('preview');
+        notify('Saved template & regenerated preview.');
+      }
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to save template.');
+    } finally {
+      setSavingTplSource(false);
+    }
+  }
+
+  function openRenameModal(t: LatexTemplateManifest) {
+    setRenameTarget(t);
+    setRenameValue(t.name);
+  }
+
+  async function handleConfirmRename(e: React.FormEvent) {
+    e.preventDefault();
+    if (!renameTarget || !renameValue.trim()) return;
+    setRenaming(true);
+    try {
+      await api.renameTemplate(renameTarget.template_id, renameValue.trim());
+      onTemplatesChanged();
+      setRenameTarget(null);
+      notify(`Renamed template to "${renameValue.trim()}"`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Rename failed.');
+    } finally {
+      setRenaming(false);
+    }
+  }
+
+  async function handleDeleteTemplate(t: LatexTemplateManifest) {
+    try {
+      await api.deleteTemplate(t.template_id);
+      onTemplatesChanged();
+      notify(`Deleted template "${t.name}"`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Delete failed.');
+    }
   }
 
   function addAchievement() {
@@ -352,10 +460,31 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                     )}
                     <button
                       type="button"
-                      className="folio-btn folio-btn--secondary folio-btn--sm"
-                      onClick={() => handleBrowseTemplate(t)}
+                      className="folio-icon-btn"
+                      title="Preview template"
+                      aria-label={`Preview ${t.name}`}
+                      onClick={() => handleOpenPreviewTemplate(t)}
                     >
-                      Browse
+                      <span className="material-symbols-outlined" aria-hidden="true">visibility</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="folio-icon-btn"
+                      title="Rename template"
+                      aria-label={`Rename ${t.name}`}
+                      onClick={() => openRenameModal(t)}
+                    >
+                      <TextCursorIcon />
+                    </button>
+                    <button
+                      type="button"
+                      className="folio-icon-btn folio-icon-btn--danger"
+                      title="Delete template"
+                      aria-label={`Delete ${t.name}`}
+                      disabled={templates.length <= 1}
+                      onClick={() => handleDeleteTemplate(t)}
+                    >
+                      <span className="material-symbols-outlined" aria-hidden="true">delete</span>
                     </button>
                   </div>
                 </div>
@@ -687,14 +816,144 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
         </label>
       </Dialog>
 
-      {/* Browse Template Source Dialog */}
+      {/* Template Preview / LaTeX Code Modal */}
       <Dialog
-        open={browseTpl !== null}
-        onClose={() => setBrowseTpl(null)}
-        title={browseTpl?.name || 'Template Source'}
-        maxWidth="760px"
+        open={previewTpl !== null}
+        onClose={() => setPreviewTpl(null)}
+        title={previewTpl?.name || 'Template Preview'}
+        subtitle={previewTpl?.filename}
+        maxWidth="860px"
+        footer={
+          previewTpl ? (
+            <>
+              <span className="mono text-muted">
+                {previewTpl.tex !== previewTpl.originalTex
+                  ? 'Unsaved template edits'
+                  : 'Preview cached until template changes'}
+              </span>
+              <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
+                {previewMode === 'latex' && (
+                  <button
+                    type="button"
+                    className="folio-btn folio-btn--primary folio-btn--sm"
+                    disabled={savingTplSource || previewTpl.tex === previewTpl.originalTex}
+                    onClick={handleSaveTemplateSource}
+                  >
+                    {savingTplSource ? 'Regenerating...' : 'Save & Regenerate Preview'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="folio-btn folio-btn--secondary folio-btn--sm"
+                  onClick={() => setPreviewTpl(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </>
+          ) : undefined
+        }
       >
-        <pre className="code-pre" style={{ maxBlockSize: '60dvh', overflowY: 'auto' }}>{browseTpl?.tex}</pre>
+        {previewTpl && (
+          <div className="stack-md">
+            <div className="row-between">
+              <div role="tablist" aria-label="Template view mode" className="segmented">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={previewMode === 'preview'}
+                  className="segmented__btn"
+                  onClick={() => setPreviewMode('preview')}
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">visibility</span>
+                  <span>Preview</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={previewMode === 'latex'}
+                  className="segmented__btn"
+                  onClick={() => setPreviewMode('latex')}
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">code</span>
+                  <span>LaTeX Code</span>
+                </button>
+              </div>
+            </div>
+
+            {tplCompileErrors.length > 0 && (
+              <div className="folio-notice folio-notice--error">
+                <span className="material-symbols-outlined" aria-hidden="true">error</span>
+                <span>
+                  {tplCompileErrors
+                    .map((e) => (e.line ? `Line ${e.line}: ${e.message}` : e.message))
+                    .join(' | ')}
+                </span>
+              </div>
+            )}
+
+            {previewMode === 'preview' ? (
+              <div className="template-preview-surface">
+                <PdfCanvasPreview
+                  pdfUrl={`/api/templates/${previewTpl.template_id}/preview`}
+                  revisionKey={previewTpl.previewHash}
+                />
+              </div>
+            ) : (
+              <div style={{ blockSize: '56dvh', display: 'flex' }}>
+                <LatexEditor
+                  value={previewTpl.tex}
+                  onChange={(val) => setPreviewTpl({ ...previewTpl, tex: val })}
+                  errors={tplCompileErrors}
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </Dialog>
+
+      {/* Rename Template Dialog */}
+      <Dialog
+        open={renameTarget !== null}
+        onClose={() => setRenameTarget(null)}
+        title="Rename LaTeX Template"
+        subtitle={renameTarget?.filename}
+        maxWidth="460px"
+        footer={
+          <>
+            <span />
+            <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
+              <button
+                type="button"
+                className="folio-btn folio-btn--secondary folio-btn--sm"
+                onClick={() => setRenameTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="rename-template-form"
+                className="folio-btn folio-btn--primary folio-btn--sm"
+                disabled={renaming || !renameValue.trim()}
+              >
+                {renaming ? 'Renaming...' : 'Rename'}
+              </button>
+            </div>
+          </>
+        }
+      >
+        <form id="rename-template-form" onSubmit={handleConfirmRename}>
+          <label className="field">
+            <span className="field__label">Template Name</span>
+            <input
+              type="text"
+              className="folio-input"
+              autoFocus
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+            />
+          </label>
+        </form>
       </Dialog>
     </main>
   );

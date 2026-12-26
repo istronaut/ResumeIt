@@ -67,8 +67,29 @@ export const api = {
   },
   setDefaultTemplate: (templateId: string) =>
     req<LatexTemplateManifest>(`/api/templates/${templateId}/default`, { method: 'PATCH' }),
+  renameTemplate: (templateId: string, name: string) =>
+    req<LatexTemplateManifest>(`/api/templates/${templateId}`, {
+      method: 'PATCH',
+      headers: jsonHeaders,
+      body: JSON.stringify({ name }),
+    }),
+  deleteTemplate: (templateId: string) =>
+    req<{ ok: boolean }>(`/api/templates/${templateId}`, { method: 'DELETE' }),
   getTemplateSource: (templateId: string) =>
-    req<{ manifest: LatexTemplateManifest; tex_source: string }>(`/api/templates/${templateId}/source`),
+    req<{ manifest: LatexTemplateManifest; tex_source: string; preview_hash: string }>(
+      `/api/templates/${templateId}/source`
+    ),
+  updateTemplateSource: (templateId: string, tex_source: string) =>
+    req<{
+      manifest: LatexTemplateManifest;
+      tex_source: string;
+      preview_hash: string;
+      compilation?: { status: string; log_errors?: { line?: number | null; message: string }[] } | null;
+    }>(`/api/templates/${templateId}/source`, {
+      method: 'PUT',
+      headers: jsonHeaders,
+      body: JSON.stringify({ tex_source }),
+    }),
 
   // Module 1 — JD & Research
   listJds: () =>
