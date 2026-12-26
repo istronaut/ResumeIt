@@ -56,6 +56,7 @@ def _profile_preview_slice(profile: UserProfile) -> dict[str, Any]:
     return {
         "contact": profile.contact.model_dump(),
         "education": [e.model_dump() for e in profile.education],
+        "work_experience": [w.model_dump() for w in profile.work_experience],
     }
 
 
@@ -124,10 +125,22 @@ def _sample_preview_content(profile: UserProfile | None = None) -> CanonicalResu
             }
         ]
 
+    experience = [
+        {
+            "company": w.company.strip(),
+            "role": w.role.strip(),
+            "location": w.location.strip(),
+            "date_range": f"{w.start_date} -- {w.end_date}" if (w.start_date and w.end_date) else (w.end_date or w.start_date or ""),
+            "bullets": [b.strip() for b in w.bullets if b.strip()],
+        }
+        for w in prof.work_experience
+        if w.company.strip() or w.role.strip()
+    ]
+
     return CanonicalResumeContent(
         header=header,
         education=education,
-        experience=[],
+        experience=experience,
         projects=[
             CanonicalProjectEntry(
                 project_id="sample_1",

@@ -82,6 +82,7 @@ interface ProfileSourcesPageProps {
 export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: ProfileSourcesPageProps) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [skillsDraft, setSkillsDraft] = useState({ languages: '', infrastructure: '', frameworks: '' });
+  const [expBulletsDraft, setExpBulletsDraft] = useState<Record<string, string>>({});
   const [sources, setSources] = useState<DataSourcesConfig | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -133,6 +134,9 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
       infrastructure: p.skills.infrastructure.join(', '),
       frameworks: p.skills.frameworks.join(', '),
     });
+    setExpBulletsDraft(
+      Object.fromEntries(p.work_experience.map((w) => [w.id, w.bullets.join('\n')]))
+    );
     setSources(s);
   }
 
@@ -147,12 +151,23 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
       .filter(Boolean);
   }
 
+  function parseLines(raw: string): string[] {
+    return raw
+      .split('\n')
+      .map((s) => s.replace(/^[-•*]\s*/, '').trim())
+      .filter(Boolean);
+  }
+
   async function handleSaveProfile() {
     if (!profile) return;
     setSaving(true);
     try {
       const payload: UserProfile = {
         ...profile,
+        work_experience: profile.work_experience.map((w) => ({
+          ...w,
+          bullets: expBulletsDraft[w.id] !== undefined ? parseLines(expBulletsDraft[w.id]) : w.bullets,
+        })),
         skills: {
           ...profile.skills,
           languages: parseCsv(skillsDraft.languages),
@@ -167,6 +182,9 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
         infrastructure: updated.skills.infrastructure.join(', '),
         frameworks: updated.skills.frameworks.join(', '),
       });
+      setExpBulletsDraft(
+        Object.fromEntries(updated.work_experience.map((w) => [w.id, w.bullets.join('\n')]))
+      );
       notify('Profile saved.');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Save failed.');
@@ -799,7 +817,169 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
             </div>
           </section>
 
-          {/* Technical Skills (separate card, below Education) */}
+          {/* Work Experience (under Education) */}
+          <section className="folio-card">
+            <header className="folio-card__header">
+              <div className="folio-card__title-group">
+                <span className="material-symbols-outlined" aria-hidden="true">work_outline</span>
+                <h2 className="folio-card__title">Work Experience</h2>
+              </div>
+              <button
+                type="button"
+                className="folio-btn folio-btn--secondary folio-btn--sm"
+                onClick={() => {
+                  const id = `exp_${Date.now()}`;
+                  setProfile({
+                    ...profile,
+                    work_experience: [
+                      ...profile.work_experience,
+                      {
+                        id,
+                        company: '',
+                        role: '',
+                        location: '',
+                        start_date: '',
+                        end_date: '',
+                        bullets: [],
+                        domain_tags: [],
+                      },
+                    ],
+                  });
+                  setExpBulletsDraft((prev) => ({ ...prev, [id]: '' }));
+                }}
+              >
+                + Add Experience
+              </button>
+            </header>
+
+            <div className="stack-sm">
+              {profile.work_experience.length === 0 ? (
+                <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
+                  Add internships, full-time roles, or research positions.
+                </p>
+              ) : (
+                profile.work_experience.map((exp, idx) => (
+                  <div key={exp.id} className="folio-subcard" style={{ gap: 'var(--space-sm)' }}>
+                    <div className="row-between">
+                      <span className="text-muted" style={{ fontSize: 'var(--text-label-md)', fontWeight: 500 }}>
+                        Role {idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        className="folio-icon-btn folio-icon-btn--danger"
+                        aria-label={`Remove work experience ${idx + 1}`}
+                        onClick={() => {
+                          setProfile({
+                            ...profile,
+                            work_experience: profile.work_experience.filter((x) => x.id !== exp.id),
+                          });
+                          setExpBulletsDraft((prev) => {
+                            const next = { ...prev };
+                            delete next[exp.id];
+                            return next;
+                          });
+                        }}
+                      >
+                        <TrashIcon />
+                      </button>
+                    </div>
+                    <div className="profile-form-grid">
+                      <label className="field">
+                        <span className="field__label">Company</span>
+                        <input
+                          type="text"
+                          className="folio-input"
+                          placeholder="e.g. Stripe"
+                          value={exp.company}
+                          onChange={(e) => {
+                            const next = [...profile.work_experience];
+                            next[idx] = { ...exp, company: e.target.value };
+                            setProfile({ ...profile, work_experience: next });
+                          }}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field__label">Role</span>
+                        <input
+                          type="text"
+                          className="folio-input"
+                          placeholder="e.g. Software Engineering Intern"
+                          value={exp.role}
+                          onChange={(e) => {
+                            const next = [...profile.work_experience];
+                            next[idx] = { ...exp, role: e.target.value };
+                            setProfile({ ...profile, work_experience: next });
+                          }}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field__label">Start Date</span>
+                        <input
+                          type="text"
+                          className="folio-input"
+                          placeholder="e.g. May 2025"
+                          value={exp.start_date}
+                          onChange={(e) => {
+                            const next = [...profile.work_experience];
+                            next[idx] = { ...exp, start_date: e.target.value };
+                            setProfile({ ...profile, work_experience: next });
+                          }}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field__label">End Date</span>
+                        <input
+                          type="text"
+                          className="folio-input"
+                          placeholder="e.g. Aug 2025 or Present"
+                          value={exp.end_date}
+                          onChange={(e) => {
+                            const next = [...profile.work_experience];
+                            next[idx] = { ...exp, end_date: e.target.value };
+                            setProfile({ ...profile, work_experience: next });
+                          }}
+                        />
+                      </label>
+                      <label className="field" style={{ gridColumn: '1 / -1' }}>
+                        <span className="field__label">Location</span>
+                        <input
+                          type="text"
+                          className="folio-input"
+                          placeholder="e.g. Bengaluru, India (Remote)"
+                          value={exp.location}
+                          onChange={(e) => {
+                            const next = [...profile.work_experience];
+                            next[idx] = { ...exp, location: e.target.value };
+                            setProfile({ ...profile, work_experience: next });
+                          }}
+                        />
+                      </label>
+                      <label className="field" style={{ gridColumn: '1 / -1' }}>
+                        <span className="field__label">Highlights / Bullets (one per line)</span>
+                        <textarea
+                          rows={3}
+                          className="folio-textarea"
+                          placeholder="Reduced API p99 latency by 24% by introducing Redis read-through caching..."
+                          value={expBulletsDraft[exp.id] ?? exp.bullets.join('\n')}
+                          onChange={(e) =>
+                            setExpBulletsDraft((prev) => ({ ...prev, [exp.id]: e.target.value }))
+                          }
+                          onBlur={() => {
+                            const raw = expBulletsDraft[exp.id] ?? '';
+                            const next = [...profile.work_experience];
+                            next[idx] = { ...exp, bullets: parseLines(raw) };
+                            setProfile({ ...profile, work_experience: next });
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+
+          {/* Technical Skills (separate card, below Work Experience) */}
           <section className="folio-card">
             <header className="folio-card__header">
               <div className="folio-card__title-group">
