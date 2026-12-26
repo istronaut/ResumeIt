@@ -1,29 +1,157 @@
-"""LaTeX templates router (/api/templates)."""
+"""LaTeX templates router (/api/templates) with cached PDF previews, rename, edit, and delete."""
 
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
-from backend.config import TEMPLATES_DIR
+from backend.config import OUTPUT_DIR, TEMPLATES_DIR
 from backend.db.database import get_conn
 from backend.models.common import new_id, utc_now_iso
-from backend.models.resume import LatexTemplateManifest
+from backend.models.resume import (
+    CanonicalCredentialEntry,
+    CanonicalProjectEntry,
+    CanonicalResumeContent,
+    CanonicalSkillGroup,
+    CompilationResult,
+    LatexTemplateManifest,
+)
+from backend.modules.m3_assembly.latex_compiler import compile_latex_sandboxed
 from backend.modules.m3_assembly.latex_renderer import (
     inspect_custom_template,
+    render_jinja_template,
     validate_safe_latex_source,
 )
 
 router = APIRouter(prefix="/api/templates", tags=["templates"])
 
+TEMPLATE_PREVIEWS_DIR = OUTPUT_DIR / "template_previews"
+TEMPLATE_PREVIEWS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+class RenameTemplateRequest(BaseModel):
+    name: str
+
+
+class UpdateTemplateSourceRequest(BaseModel):
+    tex_source: str
+
+
+def _sample_preview_content() -> CanonicalResumeContent:
+    """Deterministic sample content used to render template previews once per content hash."""
+    return CanonicalResumeContent(
+        header={
+            "full_name": "Aarav Mehta",
+            "location": "San Francisco, CA",
+            "email": "aarav.mehta@pm.me",
+            "phone": "+1 (415) 890-4120",
+            "contact_line": "San Francisco, CA · aarav.mehta@pm.me · +1 (415) 890-4120 · github.com/aaravmehta · linkedin.com/in/aaravmehta",
+            "links_line": "github.com/aaravmehta · linkedin.com/in/aaravmehta",
+        },
+        education=[
+            {
+                "institution": "University of California, Berkeley",
+                "degree": "B.S. in Electrical Engineering & Computer Sciences",
+                "location": "Berkeley, CA",
+                "gpa": "3.92/4.00",
+                "date_range": "May 2024",
+                "highlights": ["Regents' & Chancellor's Scholar", "Coursework: Distributed Systems, Operating Systems, Database Internals"],
+                "highlights_line": "Regents' & Chancellor's Scholar · Coursework: Distributed Systems, Operating Systems, Database Internals",
+            }
+        ],
+        experience=[],
+        projects=[
+            CanonicalProjectEntry(
+                project_id="sample_1",
+                name="raft-kv-store",
+                tech_stack_line="Go, gRPC, RocksDB",
+                locator_display="github.com/aaravmehta/raft-kv",
+                bullets=[
+                    "Implemented Raft consensus with leader election, snapshotting, and log compaction across 5-node clusters (4.2ms p99 write latency).",
+                    "Verified linearizability using Jepsen-style fault-injection tests covering network partitions and disk stalls (99.94% pass rate).",
+                ],
+            ),
+            CanonicalProjectEntry(
+                project_id="sample_2",
+                name="k8s-cost-autoscaler",
+                tech_stack_line="Go, Kubernetes, Prometheus",
+                locator_display="local/infra/k8s-autoscaler",
+                bullets=[
+                    "Built custom Kubernetes controller reading Prometheus P95 telemetry to bin-pack pods, reducing idle cluster spend by 31%.",
+                    "Added dry-run simulation mode and PodDisruptionBudget guards for zero dropped production requests.",
+                ],
+            ),
+        ],
+        credentials_and_achievements=[
+            CanonicalCredentialEntry(
+                id="sample_c1",
+                label="Patent Application",
+                title="US App. 18/412,908",
+                text="US App. 18/412,908 — Zero-copy shared-memory ring buffer for inter-process telemetry (2025).",
+            ),
+            CanonicalCredentialEntry(
+                id="sample_c2",
+                label="Hackathon",
+                title="1st Place, ETHGlobal Systems Track",
+                text="1st Place, ETHGlobal Systems Infrastructure Track — deterministic state-sync verifier (2025).",
+            ),
+        ],
+        skills_grouped=[
+            CanonicalSkillGroup(category="Languages", items=["Go", "Rust", "C++", "Python", "SQL"]),
+            CanonicalSkillGroup(category="Infrastructure", items=["Kubernetes", "gRPC", "RocksDB", "Prometheus", "GitHub Actions"]),
+        ],
+    )
+
+
+def _preview_paths(template_id: str) -> tuple[Path, Path]:
+    TEMPLATE_PREVIEWS_DIR.mkdir(parents=True, exist_ok=True)
+    return (
+        TEMPLATE_PREVIEWS_DIR / f"{template_id}.pdf",
+        TEMPLATE_PREVIEWS_DIR / f"{template_id}.sha256",
+    )
+
+
+def _tex_hash(tex_source: str) -> str:
+    return hashlib.sha256(tex_source.encode("utf-8")).hexdigest()
+
+
+def ensure_template_preview(
+    manifest: LatexTemplateManifest,
+    tex_path: Path,
+    force: bool = False,
+) -> tuple[Path, str, CompilationResult | None]:
+    """Generate template preview PDF once and reuse cached PDF until template .tex changes."""
+    tex_source = tex_path.read_text(encoding="utf-8")
+    digest = _tex_hash(tex_source)
+    pdf_path, hash_path = _preview_paths(manifest.template_id)
+
+    if not force and pdf_path.exists() and hash_path.exists():
+        if hash_path.read_text(encoding="utf-8").strip() == digest:
+            return pdf_path, digest, None
+
+    if manifest.render_mode == "jinja_structured":
+        rendered = render_jinja_template(tex_source, _sample_preview_content())
+    else:
+        rendered = tex_source
+
+    comp = compile_latex_sandboxed(rendered, engine=manifest.engine, output_pdf_path=pdf_path)
+    if comp.status == "success" and pdf_path.exists():
+        hash_path.write_text(digest, encoding="utf-8")
+    return pdf_path, digest, comp
+
 
 @router.get("", response_model=list[LatexTemplateManifest])
 def list_templates() -> list[LatexTemplateManifest]:
     with get_conn() as conn:
-        rows = conn.execute("SELECT manifest_json, is_default FROM latex_templates ORDER BY is_default DESC, created_at ASC").fetchall()
+        rows = conn.execute(
+            "SELECT manifest_json, is_default FROM latex_templates ORDER BY is_default DESC, created_at ASC"
+        ).fetchall()
     out: list[LatexTemplateManifest] = []
     for r in rows:
         m = LatexTemplateManifest.model_validate_json(r["manifest_json"])
@@ -89,7 +217,37 @@ async def upload_template(
                 manifest.created_at,
             ),
         )
-    return {"manifest": manifest.model_dump(), "missing_packages": missing_pkgs}
+
+    # Eagerly generate initial preview once on upload
+    _, digest, comp = ensure_template_preview(manifest, dest, force=True)
+    return {
+        "manifest": manifest.model_dump(),
+        "missing_packages": missing_pkgs,
+        "preview_hash": digest,
+        "preview_status": comp.status if comp else "success",
+    }
+
+
+@router.patch("/{template_id}", response_model=LatexTemplateManifest)
+def rename_template(template_id: str, req: RenameTemplateRequest) -> LatexTemplateManifest:
+    new_name = req.name.strip()
+    if not new_name:
+        raise HTTPException(status_code=400, detail="Template name cannot be empty.")
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT manifest_json, is_default FROM latex_templates WHERE template_id = ?",
+            (template_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Template not found.")
+        manifest = LatexTemplateManifest.model_validate_json(row["manifest_json"])
+        manifest.name = new_name
+        manifest.is_default = bool(row["is_default"])
+        conn.execute(
+            "UPDATE latex_templates SET name = ?, manifest_json = ? WHERE template_id = ?",
+            (new_name, manifest.model_dump_json(), template_id),
+        )
+    return manifest
 
 
 @router.patch("/{template_id}/default", response_model=LatexTemplateManifest)
@@ -108,12 +266,132 @@ def set_default_template(template_id: str) -> LatexTemplateManifest:
 @router.get("/{template_id}/source")
 def get_template_source(template_id: str) -> dict[str, Any]:
     with get_conn() as conn:
-        row = conn.execute("SELECT manifest_json, file_path, is_default FROM latex_templates WHERE template_id = ?", (template_id,)).fetchone()
+        row = conn.execute(
+            "SELECT manifest_json, file_path, is_default FROM latex_templates WHERE template_id = ?",
+            (template_id,),
+        ).fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Template not found.")
     path = Path(row["file_path"])
     if not path.exists():
         raise HTTPException(status_code=404, detail="Template file missing on disk.")
+    tex_source = path.read_text(encoding="utf-8")
     m = LatexTemplateManifest.model_validate_json(row["manifest_json"])
     m.is_default = bool(row["is_default"])
-    return {"manifest": m.model_dump(), "tex_source": path.read_text(encoding="utf-8")}
+    return {
+        "manifest": m.model_dump(),
+        "tex_source": tex_source,
+        "preview_hash": _tex_hash(tex_source),
+    }
+
+
+@router.put("/{template_id}/source")
+def update_template_source(template_id: str, req: UpdateTemplateSourceRequest) -> dict[str, Any]:
+    issues = validate_safe_latex_source(req.tex_source)
+    if issues:
+        raise HTTPException(status_code=400, detail="Unsafe LaTeX template rejected: " + "; ".join(issues))
+
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT manifest_json, file_path, is_default FROM latex_templates WHERE template_id = ?",
+            (template_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Template not found.")
+        path = Path(row["file_path"])
+        manifest = LatexTemplateManifest.model_validate_json(row["manifest_json"])
+        manifest.is_default = bool(row["is_default"])
+
+    path.write_text(req.tex_source, encoding="utf-8")
+    engine, packages, slots, _ = inspect_custom_template(req.tex_source)
+    render_mode = "jinja_structured" if (r"\VAR{" in req.tex_source and r"\BLOCK{" in req.tex_source) else "llm_slot_mapped"
+    manifest.engine = engine  # type: ignore[arg-type]
+    manifest.render_mode = render_mode  # type: ignore[arg-type]
+    manifest.required_packages = packages
+    manifest.supported_sections = [s.section for s in slots] if slots else manifest.supported_sections
+    manifest.slot_schema = slots if manifest.origin == "uploaded" else manifest.slot_schema
+
+    with get_conn() as conn:
+        conn.execute(
+            "UPDATE latex_templates SET engine = ?, render_mode = ?, manifest_json = ? WHERE template_id = ?",
+            (manifest.engine, manifest.render_mode, manifest.model_dump_json(), template_id),
+        )
+
+    # Regenerate cached preview immediately on template change
+    _, digest, comp = ensure_template_preview(manifest, path, force=True)
+    return {
+        "manifest": manifest.model_dump(),
+        "tex_source": req.tex_source,
+        "preview_hash": digest,
+        "compilation": comp.model_dump() if comp else None,
+    }
+
+
+@router.get("/{template_id}/preview")
+def get_template_preview_pdf(template_id: str) -> FileResponse:
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT manifest_json, file_path, is_default FROM latex_templates WHERE template_id = ?",
+            (template_id,),
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Template not found.")
+    path = Path(row["file_path"])
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Template file missing on disk.")
+    manifest = LatexTemplateManifest.model_validate_json(row["manifest_json"])
+    manifest.is_default = bool(row["is_default"])
+
+    pdf_path, _, comp = ensure_template_preview(manifest, path, force=False)
+    if comp is not None and comp.status != "success":
+        err_msg = "; ".join(
+            f"L{e.line}: {e.message}" if e.line else e.message for e in comp.log_errors[:4]
+        ) or "LaTeX preview compilation failed."
+        raise HTTPException(status_code=422, detail=err_msg)
+    if not pdf_path.exists():
+        raise HTTPException(status_code=500, detail="Template preview PDF could not be generated.")
+    return FileResponse(str(pdf_path), media_type="application/pdf")
+
+
+@router.delete("/{template_id}")
+def delete_template(template_id: str) -> dict[str, bool]:
+    with get_conn() as conn:
+        total = conn.execute("SELECT COUNT(*) AS c FROM latex_templates").fetchone()["c"]
+        if total <= 1:
+            raise HTTPException(status_code=400, detail="At least one LaTeX template must remain.")
+
+        row = conn.execute(
+            "SELECT origin, is_default, file_path FROM latex_templates WHERE template_id = ?",
+            (template_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Template not found.")
+
+        in_use = conn.execute(
+            "SELECT COUNT(*) AS c FROM resume_versions WHERE template_id = ?",
+            (template_id,),
+        ).fetchone()["c"]
+        if in_use > 0:
+            raise HTTPException(
+                status_code=409,
+                detail="Cannot delete a template that is referenced by saved resumes in Resumes Archive.",
+            )
+
+        conn.execute("DELETE FROM latex_templates WHERE template_id = ?", (template_id,))
+        if row["is_default"]:
+            next_row = conn.execute(
+                "SELECT template_id FROM latex_templates ORDER BY created_at ASC LIMIT 1"
+            ).fetchone()
+            if next_row:
+                conn.execute(
+                    "UPDATE latex_templates SET is_default = 1 WHERE template_id = ?",
+                    (next_row["template_id"],),
+                )
+
+    pdf_path, hash_path = _preview_paths(template_id)
+    for p in (pdf_path, hash_path):
+        if p.exists():
+            p.unlink(missing_ok=True)
+    if row["origin"] == "uploaded":
+        Path(row["file_path"]).unlink(missing_ok=True)
+    return {"ok": True}

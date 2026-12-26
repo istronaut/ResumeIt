@@ -416,3 +416,67 @@ def test_manual_project_migration_crud_search_and_assembly(tmp_path: Path, monke
     deleted = client.delete(f"/api/projects/{pid}")
     assert deleted.status_code == 200
     assert client.get("/api/projects").json()["counts"]["total"] == 0
+
+
+def test_template_preview_caching_rename_edit_and_delete(tmp_path: Path, monkeypatch):
+    import time
+    import backend.config as cfg
+    import backend.db.database as dbmod
+    import backend.routers.templates as tpl_router
+
+    test_db = tmp_path / "tpl_test.db"
+    previews_dir = tmp_path / "template_previews"
+    templates_dir = tmp_path / "custom_templates"
+    templates_dir.mkdir(parents=True, exist_ok=True)
+
+    monkeypatch.setattr(cfg, "DB_PATH", test_db)
+    monkeypatch.setattr(dbmod, "DB_PATH", test_db)
+    monkeypatch.setattr(tpl_router, "TEMPLATE_PREVIEWS_DIR", previews_dir)
+    monkeypatch.setattr(tpl_router, "TEMPLATES_DIR", templates_dir)
+    init_db(test_db)
+
+    from backend.main import app
+
+    client = TestClient(app)
+
+    # 1. Built-in preview generated once and reused on second request without recompiling
+    p1 = client.get("/api/templates/tpl_jakes_resume/preview")
+    assert p1.status_code == 200
+    assert p1.headers["content-type"] == "application/pdf"
+    pdf_file = previews_dir / "tpl_jakes_resume.pdf"
+    assert pdf_file.exists()
+    mtime_1 = pdf_file.stat().st_mtime_ns
+
+    time.sleep(0.05)
+    p2 = client.get("/api/templates/tpl_jakes_resume/preview")
+    assert p2.status_code == 200
+    assert pdf_file.stat().st_mtime_ns == mtime_1
+
+    # 2. Upload custom template -> generates preview immediately
+    sample_tex = r"\documentclass{article}\begin{document}Hello Template v1\end{document}"
+    up = client.post(
+        "/api/templates/upload",
+        data={"name": "Custom Minimal"},
+        files={"file": ("custom.tex", sample_tex.encode("utf-8"), "application/x-tex")},
+    )
+    assert up.status_code == 200, up.text
+    tid = up.json()["manifest"]["template_id"]
+    hash_v1 = up.json()["preview_hash"]
+    assert (previews_dir / f"{tid}.pdf").exists()
+
+    # 3. Rename template
+    ren = client.patch(f"/api/templates/{tid}", json={"name": "Custom Renamed"})
+    assert ren.status_code == 200
+    assert ren.json()["name"] == "Custom Renamed"
+
+    # 4. Edit template source -> regenerates preview with new hash
+    updated_tex = r"\documentclass{article}\begin{document}Hello Template v2\end{document}"
+    upd = client.put(f"/api/templates/{tid}/source", json={"tex_source": updated_tex})
+    assert upd.status_code == 200
+    assert upd.json()["preview_hash"] != hash_v1
+    assert upd.json()["compilation"]["status"] == "success"
+
+    # 5. Delete uploaded template -> cleans up DB + cached preview
+    dl = client.delete(f"/api/templates/{tid}")
+    assert dl.status_code == 200
+    assert not (previews_dir / f"{tid}.pdf").exists()
