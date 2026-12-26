@@ -5,8 +5,8 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from backend.db.database import get_conn
-from backend.models.common import utc_now_iso
-from backend.models.profile import UserProfile
+from backend.models.common import new_id, utc_now_iso
+from backend.models.profile import AchievementItem, UserProfile
 
 router = APIRouter(prefix="/api/profile", tags=["profile"])
 
@@ -16,7 +16,25 @@ def load_profile() -> UserProfile:
         row = conn.execute("SELECT profile_json FROM user_profile WHERE id = 1").fetchone()
     if not row:
         return UserProfile()
-    return UserProfile.model_validate_json(row["profile_json"])
+    profile = UserProfile.model_validate_json(row["profile_json"])
+    # Auto-migrate any legacy hackathon items stored under credentials -> achievements
+    legacy_hackathons = [c for c in profile.credentials if c.type == "hackathon"]
+    if legacy_hackathons:
+        profile.credentials = [c for c in profile.credentials if c.type != "hackathon"]
+        for h in legacy_hackathons:
+            profile.achievements.append(
+                AchievementItem(
+                    id=new_id("ach"),
+                    category="hackathon",
+                    title=h.title,
+                    organization=h.issuer_or_venue,
+                    date=h.date,
+                    description=h.description,
+                    domain_tags=h.domain_tags,
+                    url=h.reference_url,
+                )
+            )
+    return profile
 
 
 @router.get("", response_model=UserProfile)

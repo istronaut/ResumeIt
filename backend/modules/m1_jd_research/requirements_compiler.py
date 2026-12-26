@@ -78,7 +78,7 @@ def compile_requirements(
             if snippet and snippet not in evidence:
                 evidence.append(snippet)
 
-    preferred_creds: list[str] = ["hackathon", "research_paper", "patent"]
+    preferred_creds: list[str] = ["research_paper", "patent", "certification"]
     raw_low = parsed_jd.raw_text.lower()
     if any(k in raw_low for k in ("patent", "ip", "research", "paper", "publication", "systems")):
         evidence.append("Include relevant patents, research papers, or technical hackathons")

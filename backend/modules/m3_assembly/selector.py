@@ -175,13 +175,20 @@ def build_cross_validation_selection(
                 included_count += 1
 
     # Achievements & Credentials scoring
-    preferred_cred_types = set(req_spec.preferred_credentials) if req_spec else {"patent", "hackathon", "research_paper"}
+    preferred_cred_types = set(req_spec.preferred_credentials) if req_spec else {"patent", "research_paper", "certification"}
     achievement_decisions: list[SimpleDecision] = []
     for ach in profile.achievements:
         ov = None
         if override_achievement_ids is not None:
             ov = "include" if ach.id in override_achievement_ids else "exclude"
-        score = 0.72 if ach.category == "scholastic" else (0.55 if ach.category == "co_curricular" else 0.35)
+        if ach.category == "hackathon":
+            score = 0.85
+        elif ach.category == "scholastic":
+            score = 0.72
+        elif ach.category == "co_curricular":
+            score = 0.55
+        else:
+            score = 0.35
         if any(t.lower() in target_domains_low for t in ach.domain_tags):
             score += 0.2
         status = "included" if ov == "include" else ("filtered_out" if ov == "exclude" else ("included" if score >= 0.7 else "ready"))

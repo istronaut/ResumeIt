@@ -78,7 +78,7 @@ export interface WorkExperienceItem {
 
 export interface AchievementItem {
   id: string;
-  category: 'scholastic' | 'non_scholastic' | 'co_curricular';
+  category: 'scholastic' | 'non_scholastic' | 'co_curricular' | 'hackathon';
   title: string;
   organization: string;
   date: string;
@@ -89,7 +89,7 @@ export interface AchievementItem {
 
 export interface CredentialItem {
   id: string;
-  type: 'hackathon' | 'patent' | 'research_paper' | 'certification' | 'other';
+  type: 'patent' | 'research_paper' | 'certification' | 'other';
   title: string;
   issuer_or_venue: string;
   date: string;

@@ -481,7 +481,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
             <div className="stack-sm">
               {profile.achievements.length === 0 ? (
                 <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
-                  Add scholastic, co-curricular, or non-scholastic achievements.
+                  Add scholastic, co-curricular, non-scholastic, or hackathon achievements.
                 </p>
               ) : (
                 profile.achievements.map((a) => (
@@ -523,7 +523,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
             <div className="stack-sm">
               {profile.credentials.length === 0 ? (
                 <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
-                  Add patents, hackathons, research papers, or certifications.
+                  Add patents, research papers, or certifications.
                 </p>
               ) : (
                 profile.credentials.map((c) => (
@@ -1185,6 +1185,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
             <option value="scholastic">Scholastic</option>
             <option value="co_curricular">Co-curricular</option>
             <option value="non_scholastic">Non-scholastic</option>
+            <option value="hackathon">Hackathon</option>
           </select>
         </label>
         <label className="field">
@@ -1214,7 +1215,6 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
           <span className="field__label">Type</span>
           <select className="folio-select" value={newCred.type} onChange={(e) => setNewCred({ ...newCred, type: e.target.value as CredentialItem['type'] })}>
             <option value="patent">Patent</option>
-            <option value="hackathon">Hackathon</option>
             <option value="research_paper">Research Paper</option>
             <option value="certification">Certification</option>
             <option value="other">Other</option>

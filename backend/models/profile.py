@@ -94,7 +94,7 @@ class WorkExperienceItem(BaseModel):
 
 class AchievementItem(BaseModel):
     id: str = Field(default_factory=lambda: new_id("ach"))
-    category: Literal["scholastic", "non_scholastic", "co_curricular"] = "scholastic"
+    category: Literal["scholastic", "non_scholastic", "co_curricular", "hackathon"] = "scholastic"
     title: str
     organization: str = ""
     date: str = ""
@@ -105,7 +105,7 @@ class AchievementItem(BaseModel):
 
 class CredentialItem(BaseModel):
     id: str = Field(default_factory=lambda: new_id("crd"))
-    type: Literal["hackathon", "patent", "research_paper", "certification", "other"] = "hackathon"
+    type: Literal["patent", "research_paper", "certification", "other", "hackathon"] = "patent"
     title: str
     issuer_or_venue: str = ""
     date: str = ""

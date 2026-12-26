@@ -58,19 +58,19 @@ def _sample_profile() -> UserProfile:
                 category="scholastic",
                 title="Regents' & Chancellor's Scholar",
                 description="Top 1% incoming engineering cohort (2020-2024).",
-            )
+            ),
+            AchievementItem(
+                category="hackathon",
+                title="1st Place — ETHGlobal Systems Track",
+                description="Deterministic state-sync verifier built in Rust (2025).",
+                domain_tags=["Backend", "Systems"],
+            ),
         ],
         credentials=[
             CredentialItem(
                 type="patent",
                 title="US Patent App. 18/412,908",
                 description="Zero-copy shared-memory ring buffer for telemetry (2025).",
-                domain_tags=["Backend", "Systems"],
-            ),
-            CredentialItem(
-                type="hackathon",
-                title="1st Place — ETHGlobal Systems Track",
-                description="Deterministic state-sync verifier built in Rust (2025).",
                 domain_tags=["Backend", "Systems"],
             ),
         ],
