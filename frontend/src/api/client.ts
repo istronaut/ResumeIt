@@ -7,6 +7,7 @@ import type {
   LatexTemplateManifest,
   LlmStatus,
   LocalDirectoryEntry,
+  ManualProjectInput,
   ProjectIndexRecord,
   ResumeBuildRecord,
   UserProfile,
@@ -115,6 +116,20 @@ export const api = {
     );
   },
   getProject: (projectId: string) => req<ProjectIndexRecord>(`/api/projects/${projectId}`),
+  createManualProject: (payload: ManualProjectInput) =>
+    req<ProjectIndexRecord>('/api/projects', {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify(payload),
+    }),
+  updateManualProject: (projectId: string, payload: ManualProjectInput) =>
+    req<ProjectIndexRecord>(`/api/projects/${projectId}`, {
+      method: 'PUT',
+      headers: jsonHeaders,
+      body: JSON.stringify(payload),
+    }),
+  deleteProject: (projectId: string) =>
+    req<{ ok: boolean }>(`/api/projects/${projectId}`, { method: 'DELETE' }),
   scanProjects: (forceFull = false, deepVerify = true) =>
     req<{ job_id: string }>('/api/projects/scan', {
       method: 'POST',

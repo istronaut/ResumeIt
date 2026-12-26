@@ -213,11 +213,25 @@ export interface ProjectBullet {
   pinned: boolean;
 }
 
+export interface ManualProjectInput {
+  name: string;
+  display_locator?: string;
+  repo_url?: string;
+  summary?: string;
+  tech_stack: string[];
+  domains: string[];
+  bullets: { text: string; domain_tags: string[] }[];
+}
+
 export interface ProjectIndexRecord {
   project_id: string;
   name: string;
   display_locator: string;
-  index_status: 'discovered' | 'readme_scanned' | 'code_verified' | 'stale' | 'error';
+  source?: {
+    type: 'github' | 'local' | 'manual';
+    repo_url?: string | null;
+  };
+  index_status: 'discovered' | 'readme_scanned' | 'code_verified' | 'manual' | 'stale' | 'error';
   primary_language?: string | null;
   tech_stack: string[];
   domains: string[];
