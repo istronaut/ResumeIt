@@ -26,9 +26,10 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [verifyJobId, setVerifyJobId] = useState<string | null>(null);
 
-  // Manual Add / Edit Modal state
+  // Add / Edit Project Modal state
   const [manualOpen, setManualOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingIsManual, setEditingIsManual] = useState(true);
   const [formName, setFormName] = useState('');
   const [formLocator, setFormLocator] = useState('');
   const [formSummary, setFormSummary] = useState('');
@@ -102,6 +103,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
 
   function openAddManualModal() {
     setEditingId(null);
+    setEditingIsManual(true);
     setFormName('');
     setFormLocator('');
     setFormSummary('');
@@ -111,8 +113,10 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
     setManualOpen(true);
   }
 
-  function openEditManualModal(proj: ProjectIndexRecord) {
+  function openEditProjectModal(proj: ProjectIndexRecord) {
+    const isManual = proj.index_status === 'manual' || proj.source?.type === 'manual';
     setEditingId(proj.project_id);
+    setEditingIsManual(isManual);
     setFormName(proj.name);
     setFormLocator(proj.display_locator);
     setFormSummary(proj.stage1_readme?.summary || '');
@@ -322,23 +326,21 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
                     {proj.stage3_bullets.length} bullets · {isManual ? 'Manual' : 'Read-only'}
                   </span>
                   <div className="row-wrap" style={{ gap: '6px' }}>
+                    <button
+                      type="button"
+                      className="folio-btn folio-btn--secondary folio-btn--sm"
+                      onClick={() => openEditProjectModal(proj)}
+                    >
+                      Edit
+                    </button>
                     {isManual ? (
-                      <>
-                        <button
-                          type="button"
-                          className="folio-btn folio-btn--secondary folio-btn--sm"
-                          onClick={() => openEditManualModal(proj)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="folio-btn folio-btn--danger folio-btn--sm"
-                          onClick={() => handleDeleteProject(proj)}
-                        >
-                          Delete
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        className="folio-btn folio-btn--danger folio-btn--sm"
+                        onClick={() => handleDeleteProject(proj)}
+                      >
+                        Delete
+                      </button>
                     ) : (
                       <button
                         type="button"
@@ -356,16 +358,22 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
         </div>
       )}
 
-      {/* Manual Add / Edit Project Dialog */}
+      {/* Add / Edit Project Dialog */}
       <Dialog
         open={manualOpen}
         onClose={() => setManualOpen(false)}
-        title={editingId ? 'Edit Manual Project' : 'Add Project to Projects DB'}
-        subtitle="Add closed-source, NDA, coursework, or custom projects with domain-tagged resume bullets."
+        title={editingId ? 'Edit Project' : 'Add Project to Projects DB'}
+        subtitle={
+          editingId && !editingIsManual
+            ? "Edited bullets are pinned so future repo scans won't overwrite your changes."
+            : 'Add or refine project details, tech stack, and domain-tagged resume bullets.'
+        }
         maxWidth="680px"
         footer={
           <>
-            <span className="mono text-muted">Saved as user-authored · FTS5 searchable</span>
+            <span className="mono text-muted">
+              {editingId && !editingIsManual ? 'Preserves repo fingerprint · Bullets pinned' : 'Saved to Projects DB · FTS5 searchable'}
+            </span>
             <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
               <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setManualOpen(false)}>
                 Cancel

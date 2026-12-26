@@ -290,7 +290,8 @@ def create_manual_project(req: ManualProjectRequest) -> ProjectIndexRecord:
 
 
 @router.put("/{project_id}", response_model=ProjectIndexRecord)
-def update_manual_project(project_id: str, req: ManualProjectRequest) -> ProjectIndexRecord:
+def update_project(project_id: str, req: ManualProjectRequest) -> ProjectIndexRecord:
+    """Update any project card (manual, GitHub, or local) while preserving repo fingerprints & evidence."""
     existing = load_project_record(project_id)
     if not existing:
         raise HTTPException(status_code=404, detail="Project not found.")
@@ -299,27 +300,31 @@ def update_manual_project(project_id: str, req: ManualProjectRequest) -> Project
         raise HTTPException(status_code=400, detail="Project name is required.")
 
     now = utc_now_iso()
+    is_manual = existing.source.type == "manual"
     tech_stack = [t.strip() for t in req.tech_stack if t.strip()]
     domains = [d.strip() for d in req.domains if d.strip()] or ["Backend"]
     summary = req.summary.strip()
     repo_url = (req.repo_url or "").strip() or existing.source.repo_url
     locator = _normalize_locator(name, req.display_locator or existing.display_locator, repo_url)
 
+    # Preserve verification metadata for unchanged bullets on scanned repos
+    existing_by_text = {b.text.strip(): b for b in existing.stage3_bullets}
     clean_bullets: list[ProjectBullet] = []
     for b in req.bullets:
         text = b.text.strip()
         if not text:
             continue
         b_doms = [d.strip() for d in b.domain_tags if d.strip()] or domains[:2]
+        prev = existing_by_text.get(text)
         clean_bullets.append(
             ProjectBullet(
-                bullet_id=new_id("blt"),
+                bullet_id=prev.bullet_id if prev else new_id("blt"),
                 domain_tags=b_doms,
                 text=text,
                 metrics_mentioned=_extract_metrics(text),
                 tech_keywords=tech_stack[:6],
-                evidence_claim_ids=[],
-                verification_tier="user_entered",
+                evidence_claim_ids=prev.evidence_claim_ids if prev else [],
+                verification_tier=prev.verification_tier if prev else "user_entered",
                 pinned=True,
                 updated_at=now,
             )
@@ -341,11 +346,16 @@ def update_manual_project(project_id: str, req: ManualProjectRequest) -> Project
     if not clean_bullets:
         raise HTTPException(status_code=400, detail="Add at least one resume bullet or a project summary.")
 
-    fp_hash = hashlib.sha256(
-        json.dumps({"name": name, "locator": locator, "bullets": [b.text for b in clean_bullets]}, sort_keys=True).encode()
-    ).hexdigest()
+    if is_manual:
+        fp_hash = hashlib.sha256(
+            json.dumps({"name": name, "locator": locator, "bullets": [b.text for b in clean_bullets]}, sort_keys=True).encode()
+        ).hexdigest()
+        fingerprint = existing.fingerprint.model_copy(update={"fingerprint_hash": fp_hash, "last_checked_at": now})
+    else:
+        fp_hash = existing.fingerprint.fingerprint_hash
+        fingerprint = existing.fingerprint
+
     source = existing.source.model_copy(update={"repo_url": repo_url})
-    fingerprint = existing.fingerprint.model_copy(update={"fingerprint_hash": fp_hash, "last_checked_at": now})
     stage1 = (existing.stage1_readme or Stage1Readme()).model_copy(
         update={"summary": summary or clean_bullets[0].text, "scanned_at": now}
     )
@@ -387,7 +397,7 @@ def update_manual_project(project_id: str, req: ManualProjectRequest) -> Project
                 INSERT INTO project_bullets (
                   bullet_id, project_id, text, domain_tags_json, metrics_json,
                   tech_keywords_json, evidence_claim_ids_json, verification_tier, pinned, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, '[]', ?, 1, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
                 """,
                 (
                     blt.bullet_id,
@@ -396,6 +406,7 @@ def update_manual_project(project_id: str, req: ManualProjectRequest) -> Project
                     json.dumps(blt.domain_tags),
                     json.dumps(blt.metrics_mentioned),
                     json.dumps(blt.tech_keywords),
+                    json.dumps(blt.evidence_claim_ids),
                     blt.verification_tier,
                     now,
                 ),
