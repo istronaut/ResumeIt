@@ -461,15 +461,6 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                     <button
                       type="button"
                       className="folio-icon-btn"
-                      title="Preview template"
-                      aria-label={`Preview ${t.name}`}
-                      onClick={() => handleOpenPreviewTemplate(t)}
-                    >
-                      <span className="material-symbols-outlined" aria-hidden="true">visibility</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="folio-icon-btn"
                       title="Rename template"
                       aria-label={`Rename ${t.name}`}
                       onClick={() => openRenameModal(t)}
@@ -485,6 +476,15 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                       onClick={() => handleDeleteTemplate(t)}
                     >
                       <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="folio-icon-btn"
+                      title="Preview template"
+                      aria-label={`Preview ${t.name}`}
+                      onClick={() => handleOpenPreviewTemplate(t)}
+                    >
+                      <span className="material-symbols-outlined" aria-hidden="true">visibility</span>
                     </button>
                   </div>
                 </div>
@@ -823,36 +823,6 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
         title={previewTpl?.name || 'Template Preview'}
         subtitle={previewTpl?.filename}
         maxWidth="860px"
-        footer={
-          previewTpl ? (
-            <>
-              <span className="mono text-muted">
-                {previewTpl.tex !== previewTpl.originalTex
-                  ? 'Unsaved template edits'
-                  : 'Preview cached until template changes'}
-              </span>
-              <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
-                {previewMode === 'latex' && (
-                  <button
-                    type="button"
-                    className="folio-btn folio-btn--primary folio-btn--sm"
-                    disabled={savingTplSource || previewTpl.tex === previewTpl.originalTex}
-                    onClick={handleSaveTemplateSource}
-                  >
-                    {savingTplSource ? 'Regenerating...' : 'Save & Regenerate Preview'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="folio-btn folio-btn--secondary folio-btn--sm"
-                  onClick={() => setPreviewTpl(null)}
-                >
-                  Close
-                </button>
-              </div>
-            </>
-          ) : undefined
-        }
       >
         {previewTpl && (
           <div className="stack-md">
@@ -879,6 +849,16 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                   <span>LaTeX Code</span>
                 </button>
               </div>
+              {previewMode === 'latex' && (
+                <button
+                  type="button"
+                  className="folio-btn folio-btn--primary folio-btn--sm"
+                  disabled={savingTplSource || previewTpl.tex === previewTpl.originalTex}
+                  onClick={handleSaveTemplateSource}
+                >
+                  {savingTplSource ? 'Regenerating...' : 'Save & Regenerate Preview'}
+                </button>
+              )}
             </div>
 
             {tplCompileErrors.length > 0 && (
