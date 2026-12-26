@@ -78,12 +78,53 @@ def get_conn(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def _migrate_projects_allow_manual(conn: sqlite3.Connection) -> None:
+    """Idempotently relax legacy projects.source_type CHECK constraint to allow 'manual'."""
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'projects'"
+    ).fetchone()
+    if not row or not row["sql"]:
+        return
+    ddl = row["sql"]
+    if "'manual'" in ddl:
+        return
+    conn.execute("PRAGMA foreign_keys = OFF;")
+    try:
+        conn.executescript(
+            """
+            CREATE TABLE projects_new (
+              project_id TEXT PRIMARY KEY,
+              source_id TEXT REFERENCES data_sources(source_id) ON DELETE SET NULL,
+              name TEXT NOT NULL,
+              display_locator TEXT NOT NULL UNIQUE,
+              source_type TEXT NOT NULL CHECK (source_type IN ('github', 'local', 'manual')),
+              source_json TEXT NOT NULL,
+              fingerprint_hash TEXT NOT NULL,
+              fingerprint_json TEXT NOT NULL,
+              index_status TEXT NOT NULL,
+              primary_language TEXT,
+              domains_json TEXT NOT NULL DEFAULT '[]',
+              tech_stack_json TEXT NOT NULL DEFAULT '[]',
+              stage1_readme_json TEXT,
+              stage2_verification_json TEXT,
+              updated_at TEXT NOT NULL
+            );
+            INSERT INTO projects_new SELECT * FROM projects;
+            DROP TABLE projects;
+            ALTER TABLE projects_new RENAME TO projects;
+            """
+        )
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON;")
+
+
 def init_db(db_path: Path | None = None) -> None:
     """Apply DDL schema, seed empty profile if missing, and seed built-in LaTeX templates."""
     schema_sql = SCHEMA_SQL_PATH.read_text(encoding="utf-8")
     now = utc_now_iso()
     with get_conn(db_path) as conn:
         conn.executescript(schema_sql)
+        _migrate_projects_allow_manual(conn)
 
         row = conn.execute("SELECT id FROM user_profile WHERE id = 1").fetchone()
         if not row:

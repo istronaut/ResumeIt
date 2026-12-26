@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.db.database import get_conn, sync_project_fts
 from backend.job_manager import job_manager
-from backend.models.common import utc_now_iso
+from backend.models.common import new_id, utc_now_iso
 from backend.models.projects import (
     ClaimLedgerEntry,
     CodeEvidenceRef,
@@ -35,6 +37,40 @@ class UpdateBulletRequest(BaseModel):
     text: Optional[str] = None
     domain_tags: Optional[list[str]] = None
     pinned: Optional[bool] = None
+
+
+class ManualBulletInput(BaseModel):
+    text: str
+    domain_tags: list[str] = Field(default_factory=list)
+
+
+class ManualProjectRequest(BaseModel):
+    name: str
+    display_locator: Optional[str] = None
+    repo_url: Optional[str] = None
+    summary: str = ""
+    tech_stack: list[str] = Field(default_factory=list)
+    domains: list[str] = Field(default_factory=list)
+    bullets: list[ManualBulletInput] = Field(default_factory=list)
+
+
+def _extract_metrics(text: str) -> list[str]:
+    return re.findall(
+        r"\b\d+(?:\.\d+)?\s*(?:ms|us|µs|%|x|k|M|req/s|ops/s|spans/sec|fps|node|nodes)\b",
+        text,
+        re.IGNORECASE,
+    )
+
+
+def _normalize_locator(name: str, display_locator: Optional[str], repo_url: Optional[str]) -> str:
+    raw = (display_locator or "").strip()
+    if raw:
+        return raw.replace("https://", "").replace("http://", "").rstrip("/")
+    url = (repo_url or "").strip()
+    if url:
+        return url.replace("https://", "").replace("http://", "").rstrip("/")
+    slug = re.sub(r"[^a-z0-9\-_]+", "-", name.strip().lower()).strip("-") or "project"
+    return f"manual/{slug}"
 
 
 def load_project_record(project_id: str) -> Optional[ProjectIndexRecord]:
@@ -107,7 +143,7 @@ def list_projects(q: str = "", domain: str = "All") -> dict[str, Any]:
     with get_conn() as conn:
         total = conn.execute("SELECT COUNT(*) AS c FROM projects").fetchone()["c"]
         indexed = conn.execute(
-            "SELECT COUNT(*) AS c FROM projects WHERE index_status IN ('readme_scanned', 'code_verified')"
+            "SELECT COUNT(*) AS c FROM projects WHERE index_status IN ('readme_scanned', 'code_verified', 'manual')"
         ).fetchone()["c"]
 
         if q.strip():
@@ -141,6 +177,244 @@ def list_projects(q: str = "", domain: str = "All") -> dict[str, Any]:
         items.append(rec.model_dump())
 
     return {"counts": {"indexed": indexed, "total": total}, "items": items}
+
+
+@router.post("", response_model=ProjectIndexRecord, status_code=201)
+def create_manual_project(req: ManualProjectRequest) -> ProjectIndexRecord:
+    name = req.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Project name is required.")
+
+    now = utc_now_iso()
+    project_id = new_id("prj")
+    tech_stack = [t.strip() for t in req.tech_stack if t.strip()]
+    domains = [d.strip() for d in req.domains if d.strip()] or ["Backend"]
+    summary = req.summary.strip()
+    repo_url = (req.repo_url or "").strip() or None
+
+    base_locator = _normalize_locator(name, req.display_locator, repo_url)
+    with get_conn() as conn:
+        locator = base_locator
+        if conn.execute("SELECT 1 FROM projects WHERE display_locator = ?", (locator,)).fetchone():
+            locator = f"{base_locator}-{project_id[-4:].lower()}"
+
+        clean_bullets: list[ProjectBullet] = []
+        for b in req.bullets:
+            text = b.text.strip()
+            if not text:
+                continue
+            b_doms = [d.strip() for d in b.domain_tags if d.strip()] or domains[:2]
+            clean_bullets.append(
+                ProjectBullet(
+                    bullet_id=new_id("blt"),
+                    domain_tags=b_doms,
+                    text=text,
+                    metrics_mentioned=_extract_metrics(text),
+                    tech_keywords=tech_stack[:6],
+                    evidence_claim_ids=[],
+                    verification_tier="user_entered",
+                    pinned=True,
+                    updated_at=now,
+                )
+            )
+        if not clean_bullets and summary:
+            clean_bullets.append(
+                ProjectBullet(
+                    bullet_id=new_id("blt"),
+                    domain_tags=domains[:2],
+                    text=summary.rstrip(".") + ".",
+                    metrics_mentioned=_extract_metrics(summary),
+                    tech_keywords=tech_stack[:6],
+                    evidence_claim_ids=[],
+                    verification_tier="user_entered",
+                    pinned=True,
+                    updated_at=now,
+                )
+            )
+        if not clean_bullets:
+            raise HTTPException(status_code=400, detail="Add at least one resume bullet or a project summary.")
+
+        fp_hash = hashlib.sha256(
+            json.dumps({"name": name, "locator": locator, "bullets": [b.text for b in clean_bullets]}, sort_keys=True).encode()
+        ).hexdigest()
+        source = ProjectSource(type="manual", repo_url=repo_url)
+        fingerprint = ProjectFingerprint(method="manual_entry", fingerprint_hash=fp_hash, last_checked_at=now)
+        stage1 = Stage1Readme(has_readme=False, summary=summary or clean_bullets[0].text, scanned_at=now)
+
+        conn.execute(
+            """
+            INSERT INTO projects (
+              project_id, source_id, name, display_locator, source_type, source_json,
+              fingerprint_hash, fingerprint_json, index_status, primary_language,
+              domains_json, tech_stack_json, stage1_readme_json, stage2_verification_json, updated_at
+            ) VALUES (?, NULL, ?, ?, 'manual', ?, ?, ?, 'manual', ?, ?, ?, ?, NULL, ?)
+            """,
+            (
+                project_id,
+                name,
+                locator,
+                source.model_dump_json(),
+                fp_hash,
+                fingerprint.model_dump_json(),
+                tech_stack[0] if tech_stack else None,
+                json.dumps(domains),
+                json.dumps(tech_stack),
+                stage1.model_dump_json(),
+                now,
+            ),
+        )
+        for blt in clean_bullets:
+            conn.execute(
+                """
+                INSERT INTO project_bullets (
+                  bullet_id, project_id, text, domain_tags_json, metrics_json,
+                  tech_keywords_json, evidence_claim_ids_json, verification_tier, pinned, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, '[]', ?, 1, ?)
+                """,
+                (
+                    blt.bullet_id,
+                    project_id,
+                    blt.text,
+                    json.dumps(blt.domain_tags),
+                    json.dumps(blt.metrics_mentioned),
+                    json.dumps(blt.tech_keywords),
+                    blt.verification_tier,
+                    now,
+                ),
+            )
+        sync_project_fts(conn, project_id)
+
+    rec = load_project_record(project_id)
+    assert rec is not None
+    return rec
+
+
+@router.put("/{project_id}", response_model=ProjectIndexRecord)
+def update_manual_project(project_id: str, req: ManualProjectRequest) -> ProjectIndexRecord:
+    existing = load_project_record(project_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Project not found.")
+    name = req.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Project name is required.")
+
+    now = utc_now_iso()
+    tech_stack = [t.strip() for t in req.tech_stack if t.strip()]
+    domains = [d.strip() for d in req.domains if d.strip()] or ["Backend"]
+    summary = req.summary.strip()
+    repo_url = (req.repo_url or "").strip() or existing.source.repo_url
+    locator = _normalize_locator(name, req.display_locator or existing.display_locator, repo_url)
+
+    clean_bullets: list[ProjectBullet] = []
+    for b in req.bullets:
+        text = b.text.strip()
+        if not text:
+            continue
+        b_doms = [d.strip() for d in b.domain_tags if d.strip()] or domains[:2]
+        clean_bullets.append(
+            ProjectBullet(
+                bullet_id=new_id("blt"),
+                domain_tags=b_doms,
+                text=text,
+                metrics_mentioned=_extract_metrics(text),
+                tech_keywords=tech_stack[:6],
+                evidence_claim_ids=[],
+                verification_tier="user_entered",
+                pinned=True,
+                updated_at=now,
+            )
+        )
+    if not clean_bullets and summary:
+        clean_bullets.append(
+            ProjectBullet(
+                bullet_id=new_id("blt"),
+                domain_tags=domains[:2],
+                text=summary.rstrip(".") + ".",
+                metrics_mentioned=_extract_metrics(summary),
+                tech_keywords=tech_stack[:6],
+                evidence_claim_ids=[],
+                verification_tier="user_entered",
+                pinned=True,
+                updated_at=now,
+            )
+        )
+    if not clean_bullets:
+        raise HTTPException(status_code=400, detail="Add at least one resume bullet or a project summary.")
+
+    fp_hash = hashlib.sha256(
+        json.dumps({"name": name, "locator": locator, "bullets": [b.text for b in clean_bullets]}, sort_keys=True).encode()
+    ).hexdigest()
+    source = existing.source.model_copy(update={"repo_url": repo_url})
+    fingerprint = existing.fingerprint.model_copy(update={"fingerprint_hash": fp_hash, "last_checked_at": now})
+    stage1 = (existing.stage1_readme or Stage1Readme()).model_copy(
+        update={"summary": summary or clean_bullets[0].text, "scanned_at": now}
+    )
+
+    with get_conn() as conn:
+        clash = conn.execute(
+            "SELECT project_id FROM projects WHERE display_locator = ? AND project_id != ?",
+            (locator, project_id),
+        ).fetchone()
+        if clash:
+            raise HTTPException(status_code=409, detail=f"Locator '{locator}' is already used by another project.")
+
+        conn.execute(
+            """
+            UPDATE projects
+            SET name = ?, display_locator = ?, source_json = ?, fingerprint_hash = ?,
+                fingerprint_json = ?, primary_language = ?, domains_json = ?,
+                tech_stack_json = ?, stage1_readme_json = ?, updated_at = ?
+            WHERE project_id = ?
+            """,
+            (
+                name,
+                locator,
+                source.model_dump_json(),
+                fp_hash,
+                fingerprint.model_dump_json(),
+                tech_stack[0] if tech_stack else None,
+                json.dumps(domains),
+                json.dumps(tech_stack),
+                stage1.model_dump_json(),
+                now,
+                project_id,
+            ),
+        )
+        conn.execute("DELETE FROM project_bullets WHERE project_id = ?", (project_id,))
+        for blt in clean_bullets:
+            conn.execute(
+                """
+                INSERT INTO project_bullets (
+                  bullet_id, project_id, text, domain_tags_json, metrics_json,
+                  tech_keywords_json, evidence_claim_ids_json, verification_tier, pinned, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, '[]', ?, 1, ?)
+                """,
+                (
+                    blt.bullet_id,
+                    project_id,
+                    blt.text,
+                    json.dumps(blt.domain_tags),
+                    json.dumps(blt.metrics_mentioned),
+                    json.dumps(blt.tech_keywords),
+                    blt.verification_tier,
+                    now,
+                ),
+            )
+        sync_project_fts(conn, project_id)
+
+    rec = load_project_record(project_id)
+    assert rec is not None
+    return rec
+
+
+@router.delete("/{project_id}")
+def delete_project(project_id: str) -> dict[str, bool]:
+    with get_conn() as conn:
+        cur = conn.execute("DELETE FROM projects WHERE project_id = ?", (project_id,))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Project not found.")
+        conn.execute("DELETE FROM projects_fts WHERE project_id = ?", (project_id,))
+    return {"ok": True}
 
 
 @router.post("/scan", status_code=202)

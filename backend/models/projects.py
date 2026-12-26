@@ -11,7 +11,7 @@ CANONICAL_DOMAINS = ["Backend", "Frontend", "AI", "DevOps", "CI/CD", "Cloud", "S
 
 
 class ProjectSource(BaseModel):
-    type: Literal["github", "local"]
+    type: Literal["github", "local", "manual"]
     repo_full_name: Optional[str] = None
     default_branch: Optional[str] = "main"
     local_root_id: Optional[str] = None
@@ -20,7 +20,7 @@ class ProjectSource(BaseModel):
 
 
 class ProjectFingerprint(BaseModel):
-    method: Literal["github_commit_sha", "local_git_sha", "local_merkle_hash"]
+    method: Literal["github_commit_sha", "local_git_sha", "local_merkle_hash", "manual_entry"]
     commit_sha: Optional[str] = None
     tree_sha: Optional[str] = None
     merkle_hash: Optional[str] = None
@@ -88,6 +88,7 @@ class ProjectBullet(BaseModel):
         "code_verified",
         "code_verified_with_readme_metric",
         "readme_only",
+        "user_entered",
         "unverified_blocked",
     ] = "readme_only"
     pinned: bool = False
@@ -102,7 +103,7 @@ class ProjectIndexRecord(BaseModel):
     display_locator: str
     source: ProjectSource
     fingerprint: ProjectFingerprint
-    index_status: Literal["discovered", "readme_scanned", "code_verified", "stale", "error"] = "discovered"
+    index_status: Literal["discovered", "readme_scanned", "code_verified", "manual", "stale", "error"] = "discovered"
     primary_language: Optional[str] = None
     languages: list[str] = Field(default_factory=list)
     tech_stack: list[str] = Field(default_factory=list)

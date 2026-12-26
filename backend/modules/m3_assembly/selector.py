@@ -87,6 +87,8 @@ def build_cross_validation_selection(
         # Verification quality (0..0.15)
         if proj.index_status == "code_verified":
             ver_score = 0.15
+        elif proj.index_status == "manual":
+            ver_score = 0.12
         elif any(b.verification_tier.startswith("code_verified") for b in proj.stage3_bullets):
             ver_score = 0.11
         else:
@@ -107,7 +109,12 @@ def build_cross_validation_selection(
         usable_bullets = [
             b for b in proj.stage3_bullets
             if b.verification_tier != "unverified_blocked"
-            and (not require_code_verified or b.verification_tier != "readme_only" or proj.index_status != "code_verified")
+            and (
+                not require_code_verified
+                or b.verification_tier == "user_entered"
+                or b.verification_tier != "readme_only"
+                or proj.index_status != "code_verified"
+            )
         ]
         if not usable_bullets:
             usable_bullets = proj.stage3_bullets

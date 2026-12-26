@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS projects (
   source_id TEXT REFERENCES data_sources(source_id) ON DELETE SET NULL,
   name TEXT NOT NULL,
   display_locator TEXT NOT NULL UNIQUE,
-  source_type TEXT NOT NULL CHECK (source_type IN ('github', 'local')),
+  source_type TEXT NOT NULL CHECK (source_type IN ('github', 'local', 'manual')),
   source_json TEXT NOT NULL,
   fingerprint_hash TEXT NOT NULL,
   fingerprint_json TEXT NOT NULL,

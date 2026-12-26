@@ -309,3 +309,110 @@ async def test_cross_validation_excludes_frontend_only_and_api_roundtrip(tmp_pat
 
     archive = client.get("/api/archive").json()
     assert any(a["resume_id"] == rsm_id for a in archive)
+
+
+def test_manual_project_migration_crud_search_and_assembly(tmp_path: Path, monkeypatch):
+    import sqlite3
+    import backend.config as cfg
+    import backend.db.database as dbmod
+
+    test_db = tmp_path / "legacy_projects.db"
+    # Simulate a pre-existing DB with the old CHECK (source_type IN ('github', 'local'))
+    conn = sqlite3.connect(str(test_db))
+    conn.execute(
+        """
+        CREATE TABLE projects (
+          project_id TEXT PRIMARY KEY,
+          source_id TEXT,
+          name TEXT NOT NULL,
+          display_locator TEXT NOT NULL UNIQUE,
+          source_type TEXT NOT NULL CHECK (source_type IN ('github', 'local')),
+          source_json TEXT NOT NULL,
+          fingerprint_hash TEXT NOT NULL,
+          fingerprint_json TEXT NOT NULL,
+          index_status TEXT NOT NULL,
+          primary_language TEXT,
+          domains_json TEXT NOT NULL DEFAULT '[]',
+          tech_stack_json TEXT NOT NULL DEFAULT '[]',
+          stage1_readme_json TEXT,
+          stage2_verification_json TEXT,
+          updated_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setattr(cfg, "DB_PATH", test_db)
+    monkeypatch.setattr(dbmod, "DB_PATH", test_db)
+    init_db(test_db)
+
+    from backend.main import app
+
+    client = TestClient(app)
+    created = client.post(
+        "/api/projects",
+        json={
+            "name": "edge-wasm-router",
+            "display_locator": "github.com/aaravmehta/edge-wasm",
+            "summary": "Sandboxed HTTP request router executing tenant middleware in Wasmtime isolates.",
+            "tech_stack": ["Rust", "Wasmtime", "Tokio"],
+            "domains": ["Backend", "Systems"],
+            "bullets": [
+                {
+                    "text": "Engineered a sandboxed HTTP router in Wasmtime with sub-350us cold-start instantiation.",
+                    "domain_tags": ["Systems", "Backend"],
+                }
+            ],
+        },
+    )
+    assert created.status_code == 201, created.text
+    proj = created.json()
+    pid = proj["project_id"]
+    assert proj["index_status"] == "manual"
+    assert proj["source"]["type"] == "manual"
+    assert proj["stage3_bullets"][0]["verification_tier"] == "user_entered"
+
+    # Search via FTS5 & filter by domain
+    listed = client.get("/api/projects?q=wasmtime&domain=Systems").json()
+    assert listed["counts"]["indexed"] == 1
+    assert any(p["project_id"] == pid for p in listed["items"])
+
+    # Update manual project
+    updated = client.put(
+        f"/api/projects/{pid}",
+        json={
+            "name": "edge-wasm-router",
+            "display_locator": "github.com/aaravmehta/edge-wasm",
+            "tech_stack": ["Rust", "Wasmtime", "Tokio", "GitHub Actions"],
+            "domains": ["Backend", "Systems", "CI/CD"],
+            "bullets": [
+                {
+                    "text": "Engineered a sandboxed HTTP router in Wasmtime with sub-350us cold starts.",
+                    "domain_tags": ["Systems"],
+                },
+                {
+                    "text": "Configured GitHub Actions benchmarks to block PRs introducing >5% tail-latency regression.",
+                    "domain_tags": ["CI/CD"],
+                },
+            ],
+        },
+    )
+    assert updated.status_code == 200
+    assert len(updated.json()["stage3_bullets"]) == 2
+
+    # Assemble resume including manual project and compile to 1-page PDF
+    client.put("/api/profile", json=_sample_profile().model_dump())
+    jd_res = client.post(
+        "/api/jds/parse",
+        json={"raw_text": "Role: Edge Systems Engineer\nCompany: Cloudflare\nRust, WebAssembly, CI/CD benchmarks."},
+    ).json()
+    rsm = client.post("/api/resumes/assemble", json={"jd_id": jd_res["parsed_jd"]["jd_id"]}).json()
+    assert rsm["active_version"]["compilation"]["status"] == "success"
+    assert rsm["active_version"]["compilation"]["page_count"] == 1
+    assert "edge-wasm-router" in rsm["active_version"]["latex_source"]
+
+    # Delete manual project
+    deleted = client.delete(f"/api/projects/{pid}")
+    assert deleted.status_code == 200
+    assert client.get("/api/projects").json()["counts"]["total"] == 0
