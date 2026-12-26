@@ -346,7 +346,10 @@ async def scan_all_sources(
     return {"total": total, "scanned": scanned, "skipped": skipped, "errors": errors}
 
 
-async def deep_verify_single_project(project_id: str) -> ProjectIndexRecord:
+async def deep_verify_single_project(
+    project_id: str,
+    on_progress: Optional[Callable[[str, int, str], Awaitable[None]]] = None,
+) -> ProjectIndexRecord:
     """Run Stage 2 deep code verification + refresh Stage 3 bullets for one indexed project."""
     with get_conn() as conn:
         row = conn.execute("SELECT * FROM projects WHERE project_id = ?", (project_id,)).fetchone()
@@ -365,6 +368,9 @@ async def deep_verify_single_project(project_id: str) -> ProjectIndexRecord:
 
     stage1 = Stage1Readme.model_validate_json(stage1_json) if stage1_json else Stage1Readme()
 
+    if on_progress:
+        await on_progress("fetching_files", 20, f"Reading source files for {name}")
+
     if source.type == "local" and source.local_path and source.local_root_id:
         with get_conn() as conn:
             srow = conn.execute("SELECT config_json FROM data_sources WHERE source_id = ?", (source.local_root_id,)).fetchone()
@@ -373,6 +379,8 @@ async def deep_verify_single_project(project_id: str) -> ProjectIndexRecord:
         root_entry = LocalDirectoryEntry.model_validate_json(srow["config_json"])
         rp = Path(source.local_path)
         all_files = list_local_repo_files(rp, root_entry.canonical_path, root_entry.ignore_globs)
+        if on_progress:
+            await on_progress("stage2_code_verify", 50, "Running read-only AST & claim verification")
         stage2 = await run_stage2_code_verification(
             name,
             all_files,
@@ -383,9 +391,11 @@ async def deep_verify_single_project(project_id: str) -> ProjectIndexRecord:
         connector = GitHubReadOnlyConnector()
         all_files, _ = await connector.get_tree(source.repo_full_name, fp.tree_sha or source.default_branch or "main")
         fetched_cache: dict[str, Optional[str]] = {}
-        for path in all_files[:30]:
-            if path.endswith((".py", ".go", ".rs", ".ts", ".tsx", ".js", ".jsx", ".yml")):
-                fetched_cache[path] = await connector.read_file(source.repo_full_name, path, ref=source.default_branch)
+        code_candidates = [p for p in all_files if detect_language(p) is not None][:20]
+        for path in code_candidates[:12]:
+            fetched_cache[path] = await connector.read_file(source.repo_full_name, path, ref=source.default_branch, max_bytes=32 * 1024)
+        if on_progress:
+            await on_progress("stage2_code_verify", 50, "Running read-only AST & claim verification")
         stage2 = await run_stage2_code_verification(
             name,
             all_files,
@@ -395,7 +405,11 @@ async def deep_verify_single_project(project_id: str) -> ProjectIndexRecord:
     else:
         raise ValueError("Project source cannot be deep-verified.")
 
+    if on_progress:
+        await on_progress("stage3_bullets", 78, "Generating & critiquing domain-tagged bullets")
     bullets = await generate_domain_bullets(name, domains, tech_stack, stage1, stage2)
+    if on_progress:
+        await on_progress("saving", 95, "Updating Projects DB")
     record = ProjectIndexRecord(
         project_id=project_id,
         source_id=source_id,

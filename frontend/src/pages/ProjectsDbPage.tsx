@@ -41,6 +41,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
   const [inspectProject, setInspectProject] = useState<ProjectIndexRecord | null>(null);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [verifyJobId, setVerifyJobId] = useState<string | null>(null);
+  const [inspectLoadingId, setInspectLoadingId] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [cardTagFilter, setCardTagFilter] = useState<Record<string, string | null>>({});
 
@@ -98,14 +99,14 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
     }
   );
 
-  useJobStream(
+  const { event: verifyEvent } = useJobStream(
     verifyJobId,
     async () => {
       const id = verifyingId;
       setVerifyJobId(null);
       setVerifyingId(null);
       await refresh();
-      if (id) {
+      if (id && inspectProject?.project_id === id) {
         const updated = await api.getProject(id);
         setInspectProject(updated);
       }
@@ -117,6 +118,18 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
       notify(ev.error || 'Verification failed.');
     }
   );
+
+  async function handleInspectFiles(proj: ProjectIndexRecord) {
+    setInspectLoadingId(proj.project_id);
+    try {
+      const fresh = await api.getProject(proj.project_id);
+      setInspectProject(fresh);
+    } catch {
+      setInspectProject(proj);
+    } finally {
+      setInspectLoadingId(null);
+    }
+  }
 
   async function handleScan() {
     try {
@@ -396,7 +409,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
                                   className="folio-menu__item"
                                   onClick={() => {
                                     setOpenMenuId(null);
-                                    setInspectProject(proj);
+                                    void handleInspectFiles(proj);
                                   }}
                                 >
                                   Inspect Verified Files
@@ -419,6 +432,25 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
                         )}
                       </div>
                     </div>
+                    {(verifyingId === proj.project_id || inspectLoadingId === proj.project_id) && (
+                      <div
+                        className="card-header-progress"
+                        role="progressbar"
+                        aria-label={`Updating ${proj.name}`}
+                        aria-valuenow={verifyingId === proj.project_id ? verifyEvent?.progress_pct ?? 10 : undefined}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                      >
+                        {verifyingId === proj.project_id && (verifyEvent?.progress_pct ?? 0) > 5 ? (
+                          <div
+                            className="card-header-progress__bar"
+                            style={{ inlineSize: `${verifyEvent?.progress_pct ?? 10}%` }}
+                          />
+                        ) : (
+                          <div className="card-header-progress__bar card-header-progress__bar--indeterminate" />
+                        )}
+                      </div>
+                    )}
                   </header>
 
                   <div className="row-wrap" role="group" aria-label={`Filter ${proj.name} bullets by tag`}>

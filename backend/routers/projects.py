@@ -469,8 +469,10 @@ async def verify_project_endpoint(project_id: str) -> dict[str, str]:
     job_id = job_manager.create_job("project_verify", f"Deep code verifying {project_id}")
 
     async def _run(progress_cb):
-        await progress_cb("stage2_code_verify", 35, detail="Running read-only AST & claim verification")
-        rec = await deep_verify_single_project(project_id)
+        async def _inner(stage: str, pct: int, detail: str):
+            await progress_cb(stage, pct, detail=detail)
+
+        rec = await deep_verify_single_project(project_id, on_progress=_inner)
         return {"entity": "project", "id": rec.project_id}
 
     job_manager.spawn(job_id, "project_verify", _run)
