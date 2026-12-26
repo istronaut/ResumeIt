@@ -208,6 +208,73 @@
     gap: 2px;
   }
 
+  /* Kebab Dropdown Menu */
+  .folio-menu-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .folio-menu {
+    position: absolute;
+    inset-block-start: calc(100% + 4px);
+    inset-inline-end: 0;
+    z-index: 40;
+    min-inline-size: 176px;
+    padding: 4px;
+    border-radius: var(--radius-default);
+    background-color: var(--color-surface-lowest);
+    border: 1px solid var(--color-surface-highest);
+    box-shadow: var(--shadow-dialog);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .folio-menu__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    inline-size: 100%;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-label-md);
+    font-weight: 500;
+    color: var(--color-on-surface);
+    text-align: start;
+    white-space: nowrap;
+    transition: background-color var(--duration-state) var(--ease-state);
+
+    &:hover:not(:disabled) {
+      background-color: var(--color-surface-low);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  .folio-menu__item--danger {
+    color: var(--color-error);
+
+    &:hover:not(:disabled) {
+      background-color: var(--color-error-container);
+      color: var(--color-on-error-container);
+    }
+  }
+
+  .folio-menu__sep {
+    block-size: 1px;
+    background-color: var(--color-surface-container);
+    margin-block: 3px;
+  }
+
+  .folio-chip--sm {
+    padding-inline: 9px;
+    padding-block: 3px;
+    font-size: var(--text-label-md);
+  }
+
   .template-preview-surface {
     background-color: var(--color-surface-low);
     border: 1px solid var(--color-surface-highest);

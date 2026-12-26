@@ -4,8 +4,24 @@ import type { ManualProjectInput, ProjectIndexRecord } from '../api/types';
 import { useJobStream } from '../api/useJobStream';
 import { Dialog } from '../components/ui/Dialog';
 
-const DOMAINS = ['All', 'Backend', 'Frontend', 'AI', 'DevOps', 'CI/CD', 'Cloud', 'Game'];
-const EDITABLE_DOMAINS = ['Backend', 'Frontend', 'AI', 'DevOps', 'CI/CD', 'Cloud', 'Systems', 'Data', 'Game'];
+const DOMAINS = ['All', 'Backend', 'Frontend', 'AI', 'DevOps', 'Cloud', 'Game'];
+const EDITABLE_DOMAINS = ['Backend', 'Frontend', 'AI', 'DevOps', 'Cloud', 'Systems', 'Data', 'Game'];
+
+function KebabIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="5" r="1.8" />
+      <circle cx="12" cy="12" r="1.8" />
+      <circle cx="12" cy="19" r="1.8" />
+    </svg>
+  );
+}
 
 interface ProjectsDbPageProps {
   notify: (msg: string) => void;
@@ -25,6 +41,8 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
   const [inspectProject, setInspectProject] = useState<ProjectIndexRecord | null>(null);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [verifyJobId, setVerifyJobId] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [cardTagFilter, setCardTagFilter] = useState<Record<string, string | null>>({});
 
   // Add / Edit Project Modal state
   const [manualOpen, setManualOpen] = useState(false);
@@ -51,6 +69,20 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
   useEffect(() => {
     void refresh();
   }, [search, domain]);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const handleOutside = () => setOpenMenuId(null);
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenuId(null);
+    };
+    window.addEventListener('click', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      window.removeEventListener('click', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [openMenuId]);
 
   const { event: scanEvent, running: scanning } = useJobStream(
     scanJobId,
@@ -279,11 +311,24 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
         <div className="grid-2">
           {items.map((proj) => {
             const isManual = proj.index_status === 'manual' || proj.source?.type === 'manual';
+            const activeCardTag = cardTagFilter[proj.project_id] || null;
+            const cardTags = Array.from(
+              new Set([
+                ...proj.domains,
+                ...proj.stage3_bullets.flatMap((b) => b.domain_tags),
+              ])
+            );
+            const visibleBullets = activeCardTag
+              ? proj.stage3_bullets.filter((b) =>
+                  b.domain_tags.some((t) => t.toLowerCase() === activeCardTag.toLowerCase())
+                )
+              : proj.stage3_bullets;
+
             return (
               <article key={proj.project_id} className="folio-card folio-card--stretch">
                 <div className="stack-md">
                   <header className="folio-card__header" style={{ alignItems: 'flex-start' }}>
-                    <div className="stack-sm" style={{ gap: '2px' }}>
+                    <div className="stack-sm" style={{ gap: '2px', minInlineSize: 0 }}>
                       <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
                         <h2 className="folio-card__title">{proj.name}</h2>
                         <span className="mono text-muted">{proj.display_locator}</span>
@@ -298,60 +343,123 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
                             }`}
                       </p>
                     </div>
-                    <span className="folio-badge">
-                      {isManual ? 'Manual' : proj.index_status === 'code_verified' ? 'Verified' : 'README'}
-                    </span>
+                    <div className="row-wrap" style={{ gap: '6px', flexShrink: 0 }}>
+                      <span className="folio-badge">
+                        {isManual ? 'Manual' : proj.index_status === 'code_verified' ? 'Verified' : 'README'}
+                      </span>
+                      <div
+                        className="folio-menu-wrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          className="folio-icon-btn"
+                          aria-label={`Actions for ${proj.name}`}
+                          aria-haspopup="menu"
+                          aria-expanded={openMenuId === proj.project_id}
+                          onClick={() =>
+                            setOpenMenuId((prev) => (prev === proj.project_id ? null : proj.project_id))
+                          }
+                        >
+                          <KebabIcon />
+                        </button>
+                        {openMenuId === proj.project_id && (
+                          <div role="menu" className="folio-menu">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="folio-menu__item"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                openEditProjectModal(proj);
+                              }}
+                            >
+                              Edit
+                            </button>
+                            {!isManual && (
+                              <>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="folio-menu__item"
+                                  disabled={verifyingId === proj.project_id}
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    void handleVerifySingle(proj.project_id);
+                                  }}
+                                >
+                                  {verifyingId === proj.project_id ? 'Rescanning...' : 'Rescan & Verify'}
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="folio-menu__item"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    setInspectProject(proj);
+                                  }}
+                                >
+                                  Inspect Verified Files
+                                </button>
+                              </>
+                            )}
+                            <div className="folio-menu__sep" />
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="folio-menu__item folio-menu__item--danger"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                void handleDeleteProject(proj);
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </header>
 
-                  <div className="row-wrap">
-                    {proj.domains.map((d) => (
-                      <span key={d} className="folio-badge folio-badge--strong">{d}</span>
-                    ))}
+                  <div className="row-wrap" role="group" aria-label={`Filter ${proj.name} bullets by tag`}>
+                    {cardTags.map((tag) => {
+                      const pressed = activeCardTag === tag;
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          className="folio-chip folio-chip--sm"
+                          aria-pressed={pressed}
+                          onClick={() =>
+                            setCardTagFilter((prev) => ({
+                              ...prev,
+                              [proj.project_id]: prev[proj.project_id] === tag ? null : tag,
+                            }))
+                          }
+                        >
+                          {tag}
+                        </button>
+                      );
+                    })}
                   </div>
 
-                  <ul className="bullet-list">
-                    {proj.stage3_bullets.slice(0, 3).map((b) => (
-                      <li key={b.bullet_id}>
-                        {proj.domains.length > 1 && b.domain_tags[0] && (
-                          <strong>[{b.domain_tags[0]}] </strong>
-                        )}
-                        {b.text}
-                      </li>
-                    ))}
-                  </ul>
+                  {visibleBullets.length === 0 ? (
+                    <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
+                      No bullets tagged under <strong>{activeCardTag}</strong> yet.
+                    </p>
+                  ) : (
+                    <ul className="bullet-list">
+                      {visibleBullets.map((b) => (
+                        <li key={b.bullet_id}>
+                          {!activeCardTag && cardTags.length > 1 && b.domain_tags[0] && (
+                            <strong>[{b.domain_tags[0]}] </strong>
+                          )}
+                          {b.text}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-
-                <footer className="folio-card__footer">
-                  <span className="mono text-muted">
-                    {proj.stage3_bullets.length} bullets · {isManual ? 'Manual' : 'Read-only'}
-                  </span>
-                  <div className="row-wrap" style={{ gap: '6px' }}>
-                    <button
-                      type="button"
-                      className="folio-btn folio-btn--secondary folio-btn--sm"
-                      onClick={() => openEditProjectModal(proj)}
-                    >
-                      Edit
-                    </button>
-                    {isManual ? (
-                      <button
-                        type="button"
-                        className="folio-btn folio-btn--danger folio-btn--sm"
-                        onClick={() => handleDeleteProject(proj)}
-                      >
-                        Delete
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="folio-btn folio-btn--secondary folio-btn--sm"
-                        onClick={() => setInspectProject(proj)}
-                      >
-                        Inspect Verified Files
-                      </button>
-                    )}
-                  </div>
-                </footer>
               </article>
             );
           })}
