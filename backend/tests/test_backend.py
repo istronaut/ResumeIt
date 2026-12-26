@@ -496,3 +496,50 @@ def test_template_preview_caching_rename_edit_and_delete(tmp_path: Path, monkeyp
     dl = client.delete(f"/api/templates/{tid}")
     assert dl.status_code == 200
     assert not (previews_dir / f"{tid}.pdf").exists()
+
+
+@pytest.mark.asyncio
+async def test_code_first_discovery_and_rich_bullet_evidence(monkeypatch):
+    from backend.llm.router import llm_router
+    from backend.models.projects import ClaimedMetric, Stage1Readme
+    from backend.modules.m2_project_index.bullet_generator import _build_evidence_context, find_banned_filler
+    from backend.modules.m2_project_index.code_verifier import run_stage2_code_verification
+
+    async def _no_llm():
+        return False
+
+    monkeypatch.setattr(llm_router, "has_any_provider", _no_llm)
+
+    # Repo with empty README but real Go source + GitHub Actions CI workflow
+    files = {
+        "core/raft.go": "package core\n\ntype RaftNode struct{}\nfunc (r *RaftNode) CompactLog(idx int) error { return nil }\n",
+        ".github/workflows/ci.yml": "name: Latency Regression Gate\non: [push]\njobs:\n  bench:\n    runs-on: ubuntu-latest\n",
+    }
+    stage1 = Stage1Readme(
+        has_readme=False,
+        summary="Sparse README repo.",
+        manifests_found=["go.mod", ".github/workflows/ci.yml"],
+        claimed_features=[],
+        claimed_metrics=[ClaimedMetric(raw_text="4.2ms p99 write latency", metric_type="benchmark")],
+    )
+    stage2 = await run_stage2_code_verification(
+        "raft-node",
+        list(files.keys()),
+        stage1,
+        read_file_fn=lambda p: files.get(p),
+    )
+    assert stage2.performed is True
+    assert any(c.origin == "ast_scan" and c.status == "verified" for c in stage2.claims_ledger)
+
+    evidence_text, valid_ids = _build_evidence_context(
+        stage1, stage2, manifest_contents={"go.mod": "module github.com/u/raft-node\ngo 1.23"}
+    )
+    assert len(valid_ids) >= 1
+    assert "CompactLog" in evidence_text
+    assert "core/raft.go" in evidence_text
+    assert "4.2ms p99 write latency" in evidence_text
+    assert "go.mod" in evidence_text
+
+    assert "leveraged" in find_banned_filler("Leveraged Go to build a robust backend.")
+    assert "robust" in find_banned_filler("Leveraged Go to build a robust backend.")
+    assert find_banned_filler("Engineered a WAL-backed Raft log compactor in Go.") == []

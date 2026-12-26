@@ -24,6 +24,7 @@ from backend.models.projects import (
     ProjectSource,
     Stage2Verification,
 )
+from backend.modules.m2_project_index.ast_indexer import detect_language
 from backend.modules.m2_project_index.bullet_generator import generate_domain_bullets
 from backend.modules.m2_project_index.code_verifier import run_stage2_code_verification
 from backend.modules.m2_project_index.readme_scanner import (
@@ -218,7 +219,9 @@ async def scan_all_sources(
                         read_file_fn=lambda rel, _rp=rp, _root=root_entry.canonical_path: read_local_repo_file(_rp, rel, _root),
                     )
 
-                bullets = await generate_domain_bullets(rp.name, domains, tech_stack, stage1, stage2)
+                bullets = await generate_domain_bullets(
+                    rp.name, domains, tech_stack, stage1, stage2, manifest_contents=manifest_contents
+                )
                 record = ProjectIndexRecord(
                     project_id=existing["project_id"] if existing else new_id("prj"),
                     source_id=ctx["source_id"],
@@ -276,7 +279,37 @@ async def scan_all_sources(
                 if repo.get("language") and repo["language"] not in tech_stack:
                     tech_stack.insert(0, repo["language"])
 
-                bullets = await generate_domain_bullets(repo["name"], domains, tech_stack, stage1, None)
+                stage2_gh: Optional[Stage2Verification] = None
+                if deep_verify or not stage1.has_readme:
+                    if on_progress:
+                        await on_progress("stage2_code_verify", pct + 2, repo["name"], "Running read-only GitHub AST verification")
+                    gh_code_candidates = [
+                        p for p in all_files
+                        if detect_language(p) is not None
+                        and not any(skip in p.lower() for skip in ("node_modules/", "vendor/", "dist/", "build/", ".min.", "migrations/"))
+                    ]
+                    # Prioritize core source, tests, and CI workflows within a 10-file API budget
+                    gh_code_candidates.sort(
+                        key=lambda p: (
+                            0 if any(k in p.lower() for k in ("main.", "server.", "app.", "router", "core", "engine", "pipeline", ".github/workflows/")) else 1,
+                            p.count("/"),
+                            len(p),
+                        )
+                    )
+                    fetched_gh_files: dict[str, Optional[str]] = {}
+                    for path in gh_code_candidates[:10]:
+                        fetched_gh_files[path] = await connector.read_file(full_name, path, ref=branch, max_bytes=32 * 1024)
+                    if any(fetched_gh_files.values()):
+                        stage2_gh = await run_stage2_code_verification(
+                            repo["name"],
+                            all_files,
+                            stage1,
+                            read_file_fn=lambda rel, _cache=fetched_gh_files: _cache.get(rel),
+                        )
+
+                bullets = await generate_domain_bullets(
+                    repo["name"], domains, tech_stack, stage1, stage2_gh, manifest_contents=manifest_contents
+                )
                 record = ProjectIndexRecord(
                     project_id=existing["project_id"] if existing else new_id("prj"),
                     source_id=ctx["source_id"],
@@ -295,12 +328,12 @@ async def scan_all_sources(
                         fingerprint_hash=fp_raw["fingerprint_hash"],
                         last_checked_at=utc_now_iso(),
                     ),
-                    index_status="readme_scanned",
+                    index_status="code_verified" if (stage2_gh and stage2_gh.performed) else "readme_scanned",
                     primary_language=repo.get("language") or (tech_stack[0] if tech_stack else None),
                     tech_stack=tech_stack,
                     domains=domains,
                     stage1_readme=stage1,
-                    stage2_verification=None,
+                    stage2_verification=stage2_gh,
                     stage3_bullets=bullets,
                     updated_at=utc_now_iso(),
                 )
