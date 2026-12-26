@@ -65,14 +65,14 @@ export function PdfCanvasPreview({ pdfUrl, revisionKey }: PdfCanvasPreviewProps)
   return (
     <div className="stack-md" style={{ inlineSize: '100%', alignItems: 'center' }}>
       {error && (
-        <div className="folio-notice folio-notice--error" style={{ maxInlineSize: '780px', inlineSize: '100%' }}>
+        <div className="ui-notice ui-notice--error" style={{ maxInlineSize: '780px', inlineSize: '100%' }}>
           <span className="material-symbols-outlined" aria-hidden="true">error</span>
           <span>{error}</span>
         </div>
       )}
       <div ref={containerRef} className="stack-lg" style={{ inlineSize: '100%', alignItems: 'center' }} />
       {pageCount > 1 && (
-        <div className="folio-notice folio-notice--error" style={{ maxInlineSize: '780px', inlineSize: '100%' }}>
+        <div className="ui-notice ui-notice--error" style={{ maxInlineSize: '780px', inlineSize: '100%' }}>
           <span className="material-symbols-outlined" aria-hidden="true">warning</span>
           <span>Document spans {pageCount} pages. Ask Resume Agent or edit LaTeX Code to fit on 1 page.</span>
         </div>

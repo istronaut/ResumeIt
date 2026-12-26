@@ -374,14 +374,14 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
 
   if (!profile) {
     return (
-      <main className="folio-page">
+      <main className="ui-page">
         <p className="text-muted">Loading profile...</p>
       </main>
     );
   }
 
   return (
-    <main className="folio-page">
+    <main className="ui-page">
       <div className="page-header">
         <div className="page-header__titles">
           <h1 className="page-header__title">Profile &amp; Data Sources</h1>
@@ -389,7 +389,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
             Personal non-code credentials and strictly read-only repository &amp; local directory permissions.
           </p>
         </div>
-        <button type="button" className="folio-btn folio-btn--primary" disabled={saving} onClick={handleSaveProfile}>
+        <button type="button" className="ui-btn ui-btn--primary" disabled={saving} onClick={handleSaveProfile}>
           {saving ? 'Saving...' : 'Save Profile Changes'}
         </button>
       </div>
@@ -398,16 +398,16 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
         {/* Left Column: Read-Only Data Sources -> Achievements -> Other Credentials -> LaTeX Templates */}
         <div className="stack-lg">
           {/* Read-Only Data Sources */}
-          <section className="folio-card">
-            <header className="folio-card__header">
-              <div className="folio-card__title-group">
+          <section className="ui-card">
+            <header className="ui-card__header">
+              <div className="ui-card__title-group">
                 <span className="material-symbols-outlined" aria-hidden="true">shield_lock</span>
-                <h2 className="folio-card__title">Read-Only Data Sources</h2>
+                <h2 className="ui-card__title">Read-Only Data Sources</h2>
               </div>
-              <span className="folio-badge">No write access</span>
+              <span className="ui-badge">No write access</span>
             </header>
 
-            <div className="folio-subcard row-between" style={{ flexDirection: 'row' }}>
+            <div className="ui-subcard row-between" style={{ flexDirection: 'row' }}>
               <div className="stack-sm" style={{ gap: '2px' }}>
                 <strong style={{ fontSize: 'var(--text-title-md)' }}>GitHub</strong>
                 <span className="mono text-muted">
@@ -417,18 +417,18 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 </span>
               </div>
               {sources?.github.connected ? (
-                <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={handleDisconnectGitHub}>
+                <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={handleDisconnectGitHub}>
                   Disconnect
                 </button>
               ) : (
-                <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setGhOpen(true)}>
+                <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => setGhOpen(true)}>
                   Connect
                 </button>
               )}
             </div>
 
             {sources?.github.read_only_warning && (
-              <div className="folio-notice folio-notice--error">{sources.github.read_only_warning}</div>
+              <div className="ui-notice ui-notice--error">{sources.github.read_only_warning}</div>
             )}
 
             <div className="stack-sm">
@@ -448,13 +448,13 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 </p>
               ) : (
                 sources?.local_directories.map((d) => (
-                  <div key={d.id} className="folio-subcard row-between" style={{ flexDirection: 'row', padding: '8px 12px' }}>
+                  <div key={d.id} className="ui-subcard row-between" style={{ flexDirection: 'row', padding: '8px 12px' }}>
                     <span className="mono">{d.canonical_path}</span>
                     <div className="row-wrap">
                       <span className="text-muted" style={{ fontSize: 'var(--text-label-md)' }}>Read-only</span>
                       <button
                         type="button"
-                        className="folio-btn folio-btn--ghost folio-btn--sm"
+                        className="ui-btn ui-btn--ghost ui-btn--sm"
                         aria-label={`Remove ${d.label}`}
                         onClick={() => handleRemoveDir(d.id)}
                       >
@@ -468,13 +468,13 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
           </section>
 
           {/* Achievements */}
-          <section className="folio-card">
-            <header className="folio-card__header">
-              <div className="folio-card__title-group">
+          <section className="ui-card">
+            <header className="ui-card__header">
+              <div className="ui-card__title-group">
                 <span className="material-symbols-outlined" aria-hidden="true">emoji_events</span>
-                <h2 className="folio-card__title">Achievements</h2>
+                <h2 className="ui-card__title">Achievements</h2>
               </div>
-              <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setAchOpen(true)}>
+              <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => setAchOpen(true)}>
                 + Add Achievement
               </button>
             </header>
@@ -485,15 +485,15 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 </p>
               ) : (
                 profile.achievements.map((a) => (
-                  <div key={a.id} className="folio-subcard">
+                  <div key={a.id} className="ui-subcard">
                     <div className="row-between">
                       <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
-                        <span className="folio-badge folio-badge--strong">{a.category.replace('_', '-')}</span>
+                        <span className="ui-badge ui-badge--strong">{a.category.replace('_', '-')}</span>
                         <strong style={{ fontSize: 'var(--text-title-md)' }}>{a.title}</strong>
                       </div>
                       <button
                         type="button"
-                        className="folio-icon-btn folio-icon-btn--danger"
+                        className="ui-icon-btn ui-icon-btn--danger"
                         aria-label={`Delete ${a.title}`}
                         onClick={() =>
                           setProfile({ ...profile, achievements: profile.achievements.filter((x) => x.id !== a.id) })
@@ -510,13 +510,13 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
           </section>
 
           {/* Other Credentials */}
-          <section className="folio-card">
-            <header className="folio-card__header">
-              <div className="folio-card__title-group">
+          <section className="ui-card">
+            <header className="ui-card__header">
+              <div className="ui-card__title-group">
                 <span className="material-symbols-outlined" aria-hidden="true">workspace_premium</span>
-                <h2 className="folio-card__title">Other Credentials</h2>
+                <h2 className="ui-card__title">Other Credentials</h2>
               </div>
-              <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setCredOpen(true)}>
+              <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => setCredOpen(true)}>
                 + Add Credential
               </button>
             </header>
@@ -527,15 +527,15 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 </p>
               ) : (
                 profile.credentials.map((c) => (
-                  <div key={c.id} className="folio-subcard">
+                  <div key={c.id} className="ui-subcard">
                     <div className="row-between">
                       <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
-                        <span className="folio-badge folio-badge--strong">{c.type.replace('_', ' ')}</span>
+                        <span className="ui-badge ui-badge--strong">{c.type.replace('_', ' ')}</span>
                         <strong style={{ fontSize: 'var(--text-title-md)' }}>{c.title}</strong>
                       </div>
                       <button
                         type="button"
-                        className="folio-icon-btn folio-icon-btn--danger"
+                        className="ui-icon-btn ui-icon-btn--danger"
                         aria-label={`Delete ${c.title}`}
                         onClick={() =>
                           setProfile({ ...profile, credentials: profile.credentials.filter((x) => x.id !== c.id) })
@@ -552,13 +552,13 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
           </section>
 
           {/* LaTeX Templates */}
-          <section className="folio-card">
-            <header className="folio-card__header">
-              <div className="folio-card__title-group">
+          <section className="ui-card">
+            <header className="ui-card__header">
+              <div className="ui-card__title-group">
                 <span className="material-symbols-outlined" aria-hidden="true">description</span>
-                <h2 className="folio-card__title">LaTeX Templates</h2>
+                <h2 className="ui-card__title">LaTeX Templates</h2>
               </div>
-              <label className="folio-btn folio-btn--secondary folio-btn--sm" style={{ cursor: 'pointer' }}>
+              <label className="ui-btn ui-btn--secondary ui-btn--sm" style={{ cursor: 'pointer' }}>
                 + Add Template
                 <input type="file" accept=".tex" className="sr-only" onChange={handleTemplateUpload} />
               </label>
@@ -566,18 +566,18 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
 
             <div className="stack-sm">
               {templates.map((t) => (
-                <div key={t.template_id} className="folio-subcard row-between" style={{ flexDirection: 'row' }}>
+                <div key={t.template_id} className="ui-subcard row-between" style={{ flexDirection: 'row' }}>
                   <div className="stack-sm" style={{ gap: '1px' }}>
                     <strong style={{ fontSize: 'var(--text-title-md)' }}>{t.name}</strong>
                     <span className="mono text-muted">{t.filename}</span>
                   </div>
                   <div className="template-actions">
                     {t.is_default ? (
-                      <span className="folio-status-pill">Default</span>
+                      <span className="ui-status-pill">Default</span>
                     ) : (
                       <button
                         type="button"
-                        className="folio-btn folio-btn--secondary folio-btn--sm"
+                        className="ui-btn ui-btn--secondary ui-btn--sm"
                         onClick={async () => {
                           await api.setDefaultTemplate(t.template_id);
                           onTemplatesChanged();
@@ -589,7 +589,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                     <div className="template-icon-group">
                       <button
                         type="button"
-                        className="folio-icon-btn"
+                        className="ui-icon-btn"
                         title="Rename template"
                         aria-label={`Rename ${t.name}`}
                         onClick={() => openRenameModal(t)}
@@ -598,7 +598,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                       </button>
                       <button
                         type="button"
-                        className="folio-icon-btn folio-icon-btn--danger"
+                        className="ui-icon-btn ui-icon-btn--danger"
                         title="Delete template"
                         aria-label={`Delete ${t.name}`}
                         disabled={templates.length <= 1}
@@ -608,7 +608,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                       </button>
                       <button
                         type="button"
-                        className="folio-icon-btn"
+                        className="ui-icon-btn"
                         title="Preview template"
                         aria-label={`Preview ${t.name}`}
                         onClick={() => handleOpenPreviewTemplate(t)}
@@ -626,11 +626,11 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
         {/* Right Column: Contact & Socials -> Education -> Technical Skills */}
         <div className="stack-lg">
           {/* Contact & Socials */}
-          <section className="folio-card">
-            <header className="folio-card__header">
-              <div className="folio-card__title-group">
+          <section className="ui-card">
+            <header className="ui-card__header">
+              <div className="ui-card__title-group">
                 <span className="material-symbols-outlined" aria-hidden="true">person</span>
-                <h2 className="folio-card__title">Contact &amp; Socials</h2>
+                <h2 className="ui-card__title">Contact &amp; Socials</h2>
               </div>
             </header>
 
@@ -639,7 +639,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">Full Name</span>
                 <input
                   type="text"
-                  className="folio-input"
+                  className="ui-input"
                   value={profile.contact.full_name}
                   onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, full_name: e.target.value } })}
                 />
@@ -648,7 +648,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">Email</span>
                 <input
                   type="email"
-                  className="folio-input"
+                  className="ui-input"
                   value={profile.contact.email}
                   onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, email: e.target.value } })}
                 />
@@ -657,7 +657,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">Phone</span>
                 <input
                   type="tel"
-                  className="folio-input tabular"
+                  className="ui-input tabular"
                   value={profile.contact.phone}
                   onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, phone: e.target.value } })}
                 />
@@ -666,7 +666,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">Location</span>
                 <input
                   type="text"
-                  className="folio-input"
+                  className="ui-input"
                   value={profile.contact.location}
                   onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, location: e.target.value } })}
                 />
@@ -675,7 +675,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">GitHub</span>
                 <input
                   type="text"
-                  className="folio-input mono"
+                  className="ui-input mono"
                   placeholder="github.com/username"
                   value={profile.contact.github}
                   onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, github: e.target.value } })}
@@ -685,7 +685,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">LinkedIn</span>
                 <input
                   type="text"
-                  className="folio-input mono"
+                  className="ui-input mono"
                   placeholder="linkedin.com/in/username"
                   value={profile.contact.linkedin}
                   onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, linkedin: e.target.value } })}
@@ -695,7 +695,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">Portfolio Site</span>
                 <input
                   type="url"
-                  className="folio-input mono"
+                  className="ui-input mono"
                   placeholder="https://yoursite.dev"
                   value={profile.contact.portfolio || ''}
                   onChange={(e) =>
@@ -710,7 +710,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">LeetCode</span>
                 <input
                   type="url"
-                  className="folio-input mono"
+                  className="ui-input mono"
                   placeholder="leetcode.com/u/username"
                   value={profile.contact.leetcode || ''}
                   onChange={(e) =>
@@ -725,15 +725,15 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
           </section>
 
           {/* Education (separate card, above Technical Skills) */}
-          <section className="folio-card">
-            <header className="folio-card__header">
-              <div className="folio-card__title-group">
+          <section className="ui-card">
+            <header className="ui-card__header">
+              <div className="ui-card__title-group">
                 <span className="material-symbols-outlined" aria-hidden="true">school</span>
-                <h2 className="folio-card__title">Education</h2>
+                <h2 className="ui-card__title">Education</h2>
               </div>
               <button
                 type="button"
-                className="folio-btn folio-btn--secondary folio-btn--sm"
+                className="ui-btn ui-btn--secondary ui-btn--sm"
                 onClick={() =>
                   setProfile({
                     ...profile,
@@ -764,14 +764,14 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 </p>
               ) : (
                 profile.education.map((edu, idx) => (
-                  <div key={edu.id} className="folio-subcard" style={{ gap: 'var(--space-sm)' }}>
+                  <div key={edu.id} className="ui-subcard" style={{ gap: 'var(--space-sm)' }}>
                     <div className="row-between">
                       <span className="text-muted" style={{ fontSize: 'var(--text-label-md)', fontWeight: 500 }}>
                         Entry {idx + 1}
                       </span>
                       <button
                         type="button"
-                        className="folio-icon-btn folio-icon-btn--danger"
+                        className="ui-icon-btn ui-icon-btn--danger"
                         aria-label={`Remove education entry ${idx + 1}`}
                         onClick={() =>
                           setProfile({
@@ -788,7 +788,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                         <span className="field__label">Institution</span>
                         <input
                           type="text"
-                          className="folio-input"
+                          className="ui-input"
                           value={edu.institution}
                           onChange={(e) => {
                             const next = [...profile.education];
@@ -801,7 +801,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                         <span className="field__label">Degree</span>
                         <input
                           type="text"
-                          className="folio-input"
+                          className="ui-input"
                           value={edu.degree}
                           onChange={(e) => {
                             const next = [...profile.education];
@@ -814,7 +814,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                         <span className="field__label">GPA</span>
                         <input
                           type="text"
-                          className="folio-input tabular"
+                          className="ui-input tabular"
                           value={edu.gpa || ''}
                           onChange={(e) => {
                             const next = [...profile.education];
@@ -827,7 +827,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                         <span className="field__label">Graduation / Dates</span>
                         <input
                           type="text"
-                          className="folio-input"
+                          className="ui-input"
                           value={edu.end_date}
                           onChange={(e) => {
                             const next = [...profile.education];
@@ -844,15 +844,15 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
           </section>
 
           {/* Work Experience (under Education) */}
-          <section className="folio-card">
-            <header className="folio-card__header">
-              <div className="folio-card__title-group">
+          <section className="ui-card">
+            <header className="ui-card__header">
+              <div className="ui-card__title-group">
                 <span className="material-symbols-outlined" aria-hidden="true">work_outline</span>
-                <h2 className="folio-card__title">Work Experience</h2>
+                <h2 className="ui-card__title">Work Experience</h2>
               </div>
               <button
                 type="button"
-                className="folio-btn folio-btn--secondary folio-btn--sm"
+                className="ui-btn ui-btn--secondary ui-btn--sm"
                 onClick={() => {
                   const id = `exp_${Date.now()}`;
                   setProfile({
@@ -885,14 +885,14 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 </p>
               ) : (
                 profile.work_experience.map((exp, idx) => (
-                  <div key={exp.id} className="folio-subcard" style={{ gap: 'var(--space-sm)' }}>
+                  <div key={exp.id} className="ui-subcard" style={{ gap: 'var(--space-sm)' }}>
                     <div className="row-between">
                       <span className="text-muted" style={{ fontSize: 'var(--text-label-md)', fontWeight: 500 }}>
                         Role {idx + 1}
                       </span>
                       <button
                         type="button"
-                        className="folio-icon-btn folio-icon-btn--danger"
+                        className="ui-icon-btn ui-icon-btn--danger"
                         aria-label={`Remove work experience ${idx + 1}`}
                         onClick={() => {
                           setProfile({
@@ -914,7 +914,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                         <span className="field__label">Company</span>
                         <input
                           type="text"
-                          className="folio-input"
+                          className="ui-input"
                           placeholder="e.g. Stripe"
                           value={exp.company}
                           onChange={(e) => {
@@ -928,7 +928,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                         <span className="field__label">Role</span>
                         <input
                           type="text"
-                          className="folio-input"
+                          className="ui-input"
                           placeholder="e.g. Software Engineering Intern"
                           value={exp.role}
                           onChange={(e) => {
@@ -942,7 +942,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                         <span className="field__label">Start Date</span>
                         <input
                           type="text"
-                          className="folio-input"
+                          className="ui-input"
                           placeholder="e.g. May 2025"
                           value={exp.start_date}
                           onChange={(e) => {
@@ -956,7 +956,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                         <span className="field__label">End Date</span>
                         <input
                           type="text"
-                          className="folio-input"
+                          className="ui-input"
                           placeholder="e.g. Aug 2025 or Present"
                           value={exp.end_date}
                           onChange={(e) => {
@@ -970,7 +970,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                         <span className="field__label">Location</span>
                         <input
                           type="text"
-                          className="folio-input"
+                          className="ui-input"
                           placeholder="e.g. Bengaluru, India (Remote)"
                           value={exp.location}
                           onChange={(e) => {
@@ -984,7 +984,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                         <span className="field__label">Highlights / Bullets (one per line)</span>
                         <textarea
                           rows={3}
-                          className="folio-textarea"
+                          className="ui-textarea"
                           placeholder="Reduced API p99 latency by 24% by introducing Redis read-through caching..."
                           value={expBulletsDraft[exp.id] ?? exp.bullets.join('\n')}
                           onChange={(e) =>
@@ -1006,11 +1006,11 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
           </section>
 
           {/* Technical Skills (separate card, below Work Experience) */}
-          <section className="folio-card">
-            <header className="folio-card__header">
-              <div className="folio-card__title-group">
+          <section className="ui-card">
+            <header className="ui-card__header">
+              <div className="ui-card__title-group">
                 <span className="material-symbols-outlined" aria-hidden="true">code</span>
-                <h2 className="folio-card__title">Technical Skills</h2>
+                <h2 className="ui-card__title">Technical Skills</h2>
               </div>
             </header>
             <div className="profile-form-grid">
@@ -1018,7 +1018,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">Languages</span>
                 <input
                   type="text"
-                  className="folio-input"
+                  className="ui-input"
                   placeholder="Go, Python, C++, TypeScript, Rust, SQL"
                   value={skillsDraft.languages}
                   onChange={(e) => setSkillsDraft((prev) => ({ ...prev, languages: e.target.value }))}
@@ -1029,7 +1029,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">Frameworks &amp; Libraries</span>
                 <input
                   type="text"
-                  className="folio-input"
+                  className="ui-input"
                   placeholder="React, FastAPI, Gin, Three.js, Next.js"
                   value={skillsDraft.frameworks}
                   onChange={(e) => setSkillsDraft((prev) => ({ ...prev, frameworks: e.target.value }))}
@@ -1040,7 +1040,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">Databases &amp; Storage</span>
                 <input
                   type="text"
-                  className="folio-input"
+                  className="ui-input"
                   placeholder="PostgreSQL, MySQL, SQLite, Redis, MongoDB"
                   value={skillsDraft.databases}
                   onChange={(e) => setSkillsDraft((prev) => ({ ...prev, databases: e.target.value }))}
@@ -1051,7 +1051,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">Cloud Platforms</span>
                 <input
                   type="text"
-                  className="folio-input"
+                  className="ui-input"
                   placeholder="AWS, GCP, Azure, Cloudflare, Vercel"
                   value={skillsDraft.cloud}
                   onChange={(e) => setSkillsDraft((prev) => ({ ...prev, cloud: e.target.value }))}
@@ -1062,7 +1062,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">DevOps &amp; Infrastructure</span>
                 <input
                   type="text"
-                  className="folio-input"
+                  className="ui-input"
                   placeholder="Docker, Kubernetes, Terraform, GitHub Actions, Linux"
                   value={skillsDraft.devops}
                   onChange={(e) => setSkillsDraft((prev) => ({ ...prev, devops: e.target.value }))}
@@ -1073,7 +1073,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">AI / ML &amp; Data</span>
                 <input
                   type="text"
-                  className="folio-input"
+                  className="ui-input"
                   placeholder="PyTorch, LangChain, OpenCV, Pandas, FAISS"
                   value={skillsDraft.ai_ml}
                   onChange={(e) => setSkillsDraft((prev) => ({ ...prev, ai_ml: e.target.value }))}
@@ -1084,7 +1084,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">Game &amp; Graphics</span>
                 <input
                   type="text"
-                  className="folio-input"
+                  className="ui-input"
                   placeholder="Unity, Unreal, Godot, OpenGL, WebGL, GLSL"
                   value={skillsDraft.game_graphics}
                   onChange={(e) => setSkillsDraft((prev) => ({ ...prev, game_graphics: e.target.value }))}
@@ -1095,7 +1095,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                 <span className="field__label">Developer Tools &amp; Protocols</span>
                 <input
                   type="text"
-                  className="folio-input"
+                  className="ui-input"
                   placeholder="Git, gRPC, GraphQL, WebSockets, Nginx"
                   value={skillsDraft.tools}
                   onChange={(e) => setSkillsDraft((prev) => ({ ...prev, tools: e.target.value }))}
@@ -1118,15 +1118,15 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
           <>
             <span className="mono text-muted">Client enforces GET-only</span>
             <div className="row-wrap">
-              <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setGhOpen(false)}>Cancel</button>
-              <button type="button" className="folio-btn folio-btn--primary folio-btn--sm" onClick={handleConnectGitHub}>Verify &amp; Connect</button>
+              <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => setGhOpen(false)}>Cancel</button>
+              <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={handleConnectGitHub}>Verify &amp; Connect</button>
             </div>
           </>
         }
       >
         <label className="field">
           <span className="field__label">Auth Mode</span>
-          <select className="folio-select" value={ghMode} onChange={(e) => setGhMode(e.target.value as 'fine_grained_pat' | 'gh_cli')}>
+          <select className="ui-select" value={ghMode} onChange={(e) => setGhMode(e.target.value as 'fine_grained_pat' | 'gh_cli')}>
             <option value="fine_grained_pat">Fine-grained Read-Only PAT (Recommended)</option>
             <option value="gh_cli">Use existing local `gh` CLI login</option>
           </select>
@@ -1134,7 +1134,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
         {ghMode === 'fine_grained_pat' && (
           <label className="field">
             <span className="field__label">GitHub Token</span>
-            <input type="password" className="folio-input mono" placeholder="github_pat_..." value={ghToken} onChange={(e) => setGhToken(e.target.value)} />
+            <input type="password" className="ui-input mono" placeholder="github_pat_..." value={ghToken} onChange={(e) => setGhToken(e.target.value)} />
           </label>
         )}
       </Dialog>
@@ -1150,19 +1150,19 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
           <>
             <span />
             <div className="row-wrap">
-              <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setDirOpen(false)}>Cancel</button>
-              <button type="button" className="folio-btn folio-btn--primary folio-btn--sm" onClick={handleAddDir}>Add Directory</button>
+              <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => setDirOpen(false)}>Cancel</button>
+              <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={handleAddDir}>Add Directory</button>
             </div>
           </>
         }
       >
         <label className="field">
           <span className="field__label">Absolute Path</span>
-          <input type="text" className="folio-input mono" placeholder="/home/user/Code/projects" value={dirPath} onChange={(e) => setDirPath(e.target.value)} />
+          <input type="text" className="ui-input mono" placeholder="/home/user/Code/projects" value={dirPath} onChange={(e) => setDirPath(e.target.value)} />
         </label>
         <label className="field">
           <span className="field__label">Label (optional)</span>
-          <input type="text" className="folio-input" placeholder="e.g. Systems Repos" value={dirLabel} onChange={(e) => setDirLabel(e.target.value)} />
+          <input type="text" className="ui-input" placeholder="e.g. Systems Repos" value={dirLabel} onChange={(e) => setDirLabel(e.target.value)} />
         </label>
       </Dialog>
 
@@ -1175,13 +1175,13 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
         footer={
           <>
             <span className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>Click Save Profile Changes after adding</span>
-            <button type="button" className="folio-btn folio-btn--primary folio-btn--sm" onClick={addAchievement}>Add</button>
+            <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={addAchievement}>Add</button>
           </>
         }
       >
         <label className="field">
           <span className="field__label">Category</span>
-          <select className="folio-select" value={newAch.category} onChange={(e) => setNewAch({ ...newAch, category: e.target.value as AchievementItem['category'] })}>
+          <select className="ui-select" value={newAch.category} onChange={(e) => setNewAch({ ...newAch, category: e.target.value as AchievementItem['category'] })}>
             <option value="scholastic">Scholastic</option>
             <option value="co_curricular">Co-curricular</option>
             <option value="non_scholastic">Non-scholastic</option>
@@ -1190,11 +1190,11 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
         </label>
         <label className="field">
           <span className="field__label">Title</span>
-          <input type="text" className="folio-input" value={newAch.title} onChange={(e) => setNewAch({ ...newAch, title: e.target.value })} />
+          <input type="text" className="ui-input" value={newAch.title} onChange={(e) => setNewAch({ ...newAch, title: e.target.value })} />
         </label>
         <label className="field">
           <span className="field__label">Description</span>
-          <textarea rows={3} className="folio-textarea" value={newAch.description} onChange={(e) => setNewAch({ ...newAch, description: e.target.value })} />
+          <textarea rows={3} className="ui-textarea" value={newAch.description} onChange={(e) => setNewAch({ ...newAch, description: e.target.value })} />
         </label>
       </Dialog>
 
@@ -1207,13 +1207,13 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
         footer={
           <>
             <span className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>Click Save Profile Changes after adding</span>
-            <button type="button" className="folio-btn folio-btn--primary folio-btn--sm" onClick={addCredential}>Add</button>
+            <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={addCredential}>Add</button>
           </>
         }
       >
         <label className="field">
           <span className="field__label">Type</span>
-          <select className="folio-select" value={newCred.type} onChange={(e) => setNewCred({ ...newCred, type: e.target.value as CredentialItem['type'] })}>
+          <select className="ui-select" value={newCred.type} onChange={(e) => setNewCred({ ...newCred, type: e.target.value as CredentialItem['type'] })}>
             <option value="patent">Patent</option>
             <option value="research_paper">Research Paper</option>
             <option value="certification">Certification</option>
@@ -1222,11 +1222,11 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
         </label>
         <label className="field">
           <span className="field__label">Title</span>
-          <input type="text" className="folio-input" value={newCred.title} onChange={(e) => setNewCred({ ...newCred, title: e.target.value })} />
+          <input type="text" className="ui-input" value={newCred.title} onChange={(e) => setNewCred({ ...newCred, title: e.target.value })} />
         </label>
         <label className="field">
           <span className="field__label">Description</span>
-          <textarea rows={3} className="folio-textarea" value={newCred.description} onChange={(e) => setNewCred({ ...newCred, description: e.target.value })} />
+          <textarea rows={3} className="ui-textarea" value={newCred.description} onChange={(e) => setNewCred({ ...newCred, description: e.target.value })} />
         </label>
       </Dialog>
 
@@ -1266,7 +1266,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
               {previewMode === 'latex' && (
                 <button
                   type="button"
-                  className="folio-btn folio-btn--primary folio-btn--sm"
+                  className="ui-btn ui-btn--primary ui-btn--sm"
                   disabled={savingTplSource || previewTpl.tex === previewTpl.originalTex}
                   onClick={handleSaveTemplateSource}
                 >
@@ -1276,7 +1276,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
             </div>
 
             {tplCompileErrors.length > 0 && (
-              <div className="folio-notice folio-notice--error">
+              <div className="ui-notice ui-notice--error">
                 <span className="material-symbols-outlined" aria-hidden="true">error</span>
                 <span>
                   {tplCompileErrors
@@ -1319,7 +1319,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
             <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
               <button
                 type="button"
-                className="folio-btn folio-btn--secondary folio-btn--sm"
+                className="ui-btn ui-btn--secondary ui-btn--sm"
                 onClick={() => setRenameTarget(null)}
               >
                 Cancel
@@ -1327,7 +1327,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
               <button
                 type="submit"
                 form="rename-template-form"
-                className="folio-btn folio-btn--primary folio-btn--sm"
+                className="ui-btn ui-btn--primary ui-btn--sm"
                 disabled={renaming || !renameValue.trim()}
               >
                 {renaming ? 'Renaming...' : 'Rename'}
@@ -1341,7 +1341,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
             <span className="field__label">Template Name</span>
             <input
               type="text"
-              className="folio-input"
+              className="ui-input"
               autoFocus
               value={renameValue}
               onChange={(e) => setRenameValue(e.target.value)}

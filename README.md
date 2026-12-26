@@ -1,6 +1,6 @@
 # ResumeIt (`resume it`)
 
-A local-first, read-only-safe automated LaTeX resume builder wrapped in the **Folio** monochrome workspace. Every technical bullet on your resume is anchored to your actual GitHub or local source code (or your profile credentials), and every company preference in `requirements.md` is verified against a retrievable public source quote—never fabricated.
+A local-first, read-only-safe automated LaTeX resume builder with a clean monochrome editorial workspace. Every technical bullet on your resume is anchored to your actual GitHub or local source code (or your profile credentials), and every company preference in `requirements.md` is verified against a retrievable public source quote—never fabricated.
 
 ---
 

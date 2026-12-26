@@ -12,8 +12,8 @@ interface JdResearchPageProps {
 
 function ClaimCard({ heading, claims }: { heading: string; claims: VerifiedClaim[] }) {
   return (
-    <article className="folio-subcard" style={{ backgroundColor: 'var(--color-surface-lowest)' }}>
-      <h3 className="folio-card__title">{heading}</h3>
+    <article className="ui-subcard" style={{ backgroundColor: 'var(--color-surface-lowest)' }}>
+      <h3 className="ui-card__title">{heading}</h3>
       {claims.length === 0 ? (
         <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
           No verified public source found for this section. Unverified claims are omitted.
@@ -169,7 +169,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
       : 'Unresearched / Insufficient';
 
   return (
-    <main className="folio-page">
+    <main className="ui-page">
       <div className="page-header">
         <div className="page-header__titles">
           <h1 className="page-header__title">JD Parsing &amp; Company Research</h1>
@@ -180,7 +180,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
         <div className="page-header__actions">
           <button
             type="button"
-            className="folio-btn folio-btn--secondary"
+            className="ui-btn ui-btn--secondary"
             disabled={!session || jobRunning}
             onClick={handleRunResearch}
           >
@@ -189,7 +189,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
           </button>
           <button
             type="button"
-            className="folio-btn folio-btn--primary"
+            className="ui-btn ui-btn--primary"
             disabled={parsing}
             onClick={handleGenerateReq}
           >
@@ -199,7 +199,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
       </div>
 
       {jobRunning && jobEvent && (
-        <div className="folio-card" style={{ gap: 'var(--space-sm)' }}>
+        <div className="ui-card" style={{ gap: 'var(--space-sm)' }}>
           <div className="row-between">
             <span style={{ fontSize: 'var(--text-body-sm)', fontWeight: 500 }}>{jobEvent.detail || 'Running grounded web research...'}</span>
             <span className="mono tabular">{jobEvent.progress_pct}%</span>
@@ -212,11 +212,11 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
 
       <div className="grid-3">
         {/* Column 1: Target JD */}
-        <section className="folio-card">
-          <header className="folio-card__header">
-            <div className="folio-card__title-group">
+        <section className="ui-card">
+          <header className="ui-card__header">
+            <div className="ui-card__title-group">
               <span className="material-symbols-outlined" aria-hidden="true">work_outline</span>
-              <h2 className="folio-card__title">Target Job Description</h2>
+              <h2 className="ui-card__title">Target Job Description</h2>
             </div>
             <span className="mono text-muted">{session ? 'Parsed' : 'Input'}</span>
           </header>
@@ -229,7 +229,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
                 <span className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>Select a local PDF file</span>
               </div>
             </div>
-            <span className="folio-badge folio-badge--strong">Choose PDF</span>
+            <span className="ui-badge ui-badge--strong">Choose PDF</span>
             <input type="file" accept=".pdf" className="sr-only" onChange={handlePdfUpload} />
           </label>
 
@@ -237,7 +237,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
             <span className="field__label">JD Source URL</span>
             <input
               type="url"
-              className="folio-input mono"
+              className="ui-input mono"
               placeholder="https://company.com/jobs/..."
               value={sourceUrl}
               onChange={(e) => setSourceUrl(e.target.value)}
@@ -248,19 +248,19 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
             <span className="field__label">Raw JD Text</span>
             <textarea
               rows={11}
-              className="folio-textarea"
+              className="ui-textarea"
               placeholder="Paste the full job description text here..."
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
             />
           </label>
 
-          <button type="button" className="folio-btn folio-btn--secondary" disabled={parsing} onClick={handleParse}>
+          <button type="button" className="ui-btn ui-btn--secondary" disabled={parsing} onClick={handleParse}>
             {parsing ? 'Parsing JD...' : 'Parse JD'}
           </button>
 
           {session?.parsed_jd.parse_warnings && session.parsed_jd.parse_warnings.length > 0 && (
-            <div className="folio-notice folio-notice--error">
+            <div className="ui-notice ui-notice--error">
               <span className="material-symbols-outlined" aria-hidden="true">warning</span>
               <span>{session.parsed_jd.parse_warnings.join(' · ')}</span>
             </div>
@@ -270,25 +270,25 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
             <div className="row-wrap" style={{ paddingBlockStart: 'var(--space-xs)', borderBlockStart: '1px solid var(--color-surface-container)' }}>
               <span className="text-muted" style={{ fontSize: 'var(--text-label-md)' }}>Extracted:</span>
               {session.parsed_jd.extracted_tags.map((t) => (
-                <span key={t} className="folio-badge mono">{t}</span>
+                <span key={t} className="ui-badge mono">{t}</span>
               ))}
             </div>
           )}
         </section>
 
         {/* Column 2: Grounded Company Research */}
-        <section className="folio-card">
-          <header className="folio-card__header">
-            <div className="folio-card__title-group">
+        <section className="ui-card">
+          <header className="ui-card__header">
+            <div className="ui-card__title-group">
               <span className="material-symbols-outlined" aria-hidden="true">fact_check</span>
-              <h2 className="folio-card__title">
+              <h2 className="ui-card__title">
                 {session?.parsed_jd.company_name ? `${session.parsed_jd.company_name} Research` : 'Company Research'}
               </h2>
             </div>
-            <span className="folio-badge">{statusLabel}</span>
+            <span className="ui-badge">{statusLabel}</span>
           </header>
 
-          <div className="folio-notice">
+          <div className="ui-notice">
             <span className="material-symbols-outlined" aria-hidden="true">verified_user</span>
             <span>
               Every preference below is anchored to retrievable public docs with deterministic quote verification. Unverified claims are omitted.
@@ -305,11 +305,11 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
         </section>
 
         {/* Column 3: requirements.md */}
-        <section className="folio-card">
-          <header className="folio-card__header">
-            <div className="folio-card__title-group">
+        <section className="ui-card">
+          <header className="ui-card__header">
+            <div className="ui-card__title-group">
               <span className="material-symbols-outlined" aria-hidden="true">markdown</span>
-              <h2 className="folio-card__title mono">requirements.md</h2>
+              <h2 className="ui-card__title mono">requirements.md</h2>
             </div>
             <span className="text-muted tabular" style={{ fontSize: 'var(--text-label-md)' }}>
               {session?.requirements_spec?.criteria_count ?? 0} criteria
@@ -319,7 +319,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
           <textarea
             aria-label="requirements.md editor"
             rows={18}
-            className="folio-textarea folio-textarea--mono"
+            className="ui-textarea ui-textarea--mono"
             placeholder="# Target: Company — Role\n\nParse a JD to compile requirements.md..."
             value={reqMarkdown}
             onChange={(e) => setReqMarkdown(e.target.value)}
@@ -328,7 +328,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
           <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
             <button
               type="button"
-              className="folio-btn folio-btn--secondary folio-btn--sm"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
               disabled={!session || savingMd}
               onClick={handleSaveMarkdown}
             >
@@ -336,7 +336,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
             </button>
             <button
               type="button"
-              className="folio-btn folio-btn--primary folio-btn--sm"
+              className="ui-btn ui-btn--primary ui-btn--sm"
               disabled={!session}
               onClick={() => session && onAssembleFromJd(session.parsed_jd.jd_id)}
             >
@@ -344,7 +344,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
             </button>
           </div>
 
-          <footer className="folio-card__footer">
+          <footer className="ui-card__footer">
             <span className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
               {session?.requirements_spec?.user_edited ? 'Edited manually · Synced' : 'Synced with Resume Builder'}
             </span>

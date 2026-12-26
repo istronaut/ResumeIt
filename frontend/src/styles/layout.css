@@ -6,7 +6,7 @@
     background-color: var(--color-surface);
   }
 
-  .folio-topbar {
+  .ui-topbar {
     position: sticky;
     inset-block-start: 0;
     z-index: 30;
@@ -15,7 +15,7 @@
     padding-inline: var(--page-margin);
   }
 
-  .folio-topbar__inner {
+  .ui-topbar__inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -23,28 +23,28 @@
     min-block-size: var(--topbar-height);
   }
 
-  .folio-topbar__left {
+  .ui-topbar__left {
     display: flex;
     align-items: center;
     gap: var(--space-xl);
     min-inline-size: 0;
   }
 
-  .folio-topbar__right {
+  .ui-topbar__right {
     display: flex;
     align-items: center;
     gap: var(--space-sm);
     flex-shrink: 0;
   }
 
-  .folio-brand {
+  .ui-brand {
     display: flex;
     align-items: center;
     gap: var(--space-sm);
     flex-shrink: 0;
   }
 
-  .folio-brand__mark {
+  .ui-brand__mark {
     inline-size: 28px;
     block-size: 28px;
     border-radius: var(--radius-sm);
@@ -55,11 +55,11 @@
     justify-content: center;
   }
 
-  .folio-brand__mark .material-symbols-outlined {
+  .ui-brand__mark .material-symbols-outlined {
     font-size: 16px;
   }
 
-  .folio-brand__name {
+  .ui-brand__name {
     font-family: var(--font-headline);
     font-size: var(--text-headline-md);
     font-weight: 700;
@@ -67,7 +67,7 @@
     color: var(--color-on-surface);
   }
 
-  .folio-page {
+  .ui-page {
     flex: 1;
     inline-size: 100%;
     max-inline-size: var(--container-max);
@@ -180,7 +180,7 @@
       grid-template-columns: 1fr;
     }
 
-    .folio-topbar__left {
+    .ui-topbar__left {
       gap: var(--space-md);
       overflow-x: auto;
     }

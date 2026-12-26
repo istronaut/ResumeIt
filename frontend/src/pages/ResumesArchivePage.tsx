@@ -28,7 +28,7 @@ export function ResumesArchivePage({ onOpenInBuilder }: ResumesArchivePageProps)
   }
 
   return (
-    <main className="folio-page">
+    <main className="ui-page">
       <div className="page-header">
         <div className="page-header__titles">
           <h1 className="page-header__title">Resumes Archive</h1>
@@ -42,7 +42,7 @@ export function ResumesArchivePage({ onOpenInBuilder }: ResumesArchivePageProps)
           <span className="material-symbols-outlined" aria-hidden="true">search</span>
           <input
             type="text"
-            className="folio-input"
+            className="ui-input"
             placeholder="Filter by company or role..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -51,17 +51,17 @@ export function ResumesArchivePage({ onOpenInBuilder }: ResumesArchivePageProps)
       </div>
 
       {entries.length === 0 ? (
-        <div className="folio-card">
+        <div className="ui-card">
           <p className="text-muted">No archived resumes yet. Assemble your first resume in Resume Builder.</p>
         </div>
       ) : (
         <div className="grid-2">
           {entries.map((entry, idx) => (
-            <article key={entry.resume_id} className="folio-card folio-card--stretch">
+            <article key={entry.resume_id} className="ui-card ui-card--stretch">
               <div className="stack-md">
-                <header className="folio-card__header" style={{ alignItems: 'flex-start' }}>
+                <header className="ui-card__header" style={{ alignItems: 'flex-start' }}>
                   <div className="stack-sm" style={{ gap: '2px' }}>
-                    <h2 className="folio-card__title">{entry.title}</h2>
+                    <h2 className="ui-card__title">{entry.title}</h2>
                     <p className="text-muted tabular" style={{ fontSize: 'var(--text-body-sm)' }}>
                       {entry.updated_at.slice(0, 10)} · Template: {entry.template_name} · {entry.page_count} Page
                     </p>
@@ -69,7 +69,7 @@ export function ResumesArchivePage({ onOpenInBuilder }: ResumesArchivePageProps)
                   <span className="mono text-muted">{entry.version_label}</span>
                 </header>
 
-                <div className="folio-subcard">
+                <div className="ui-subcard">
                   <div className="row-between">
                     <span style={{ fontSize: 'var(--text-label-md)', fontWeight: 500 }}>Stored JD &amp; requirements.md</span>
                     <span className="mono text-muted">{entry.source_display}</span>
@@ -81,14 +81,14 @@ export function ResumesArchivePage({ onOpenInBuilder }: ResumesArchivePageProps)
                 </div>
               </div>
 
-              <footer className="folio-card__footer">
+              <footer className="ui-card__footer">
                 <div className="row-wrap" style={{ gap: '6px' }}>
-                  <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => openSnapshot(entry)}>
+                  <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => openSnapshot(entry)}>
                     View JD
                   </button>
                   <a
                     href={`/api/resumes/${entry.resume_id}/export`}
-                    className="folio-btn folio-btn--secondary folio-btn--sm"
+                    className="ui-btn ui-btn--secondary ui-btn--sm"
                     style={{ textDecoration: 'none' }}
                   >
                     Download PDF
@@ -96,7 +96,7 @@ export function ResumesArchivePage({ onOpenInBuilder }: ResumesArchivePageProps)
                 </div>
                 <button
                   type="button"
-                  className={`folio-btn folio-btn--sm ${idx === 0 ? 'folio-btn--primary' : 'folio-btn--secondary'}`}
+                  className={`ui-btn ui-btn--sm ${idx === 0 ? 'ui-btn--primary' : 'ui-btn--secondary'}`}
                   onClick={() => onOpenInBuilder(entry.resume_id)}
                 >
                   Open in Builder
@@ -114,9 +114,9 @@ export function ResumesArchivePage({ onOpenInBuilder }: ResumesArchivePageProps)
         subtitle="Immutable snapshot captured when this resume version was assembled."
         maxWidth="740px"
       >
-        <h3 className="folio-card__title">requirements.md</h3>
+        <h3 className="ui-card__title">requirements.md</h3>
         <pre className="code-pre">{snapshotModal?.reqMd}</pre>
-        <h3 className="folio-card__title" style={{ marginBlockStart: 'var(--space-sm)' }}>Stored Raw JD</h3>
+        <h3 className="ui-card__title" style={{ marginBlockStart: 'var(--space-sm)' }}>Stored Raw JD</h3>
         <pre className="code-pre" style={{ maxBlockSize: '260px', overflowY: 'auto' }}>{snapshotModal?.raw}</pre>
       </Dialog>
     </main>

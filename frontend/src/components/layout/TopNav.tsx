@@ -26,25 +26,25 @@ export function TopNav({
   resolvedProvider,
 }: TopNavProps) {
   return (
-    <header className="folio-topbar">
-      <div className="folio-topbar__inner">
-        <div className="folio-topbar__left">
-          <div className="folio-brand">
-            <div className="folio-brand__mark" aria-hidden="true">
+    <header className="ui-topbar">
+      <div className="ui-topbar__inner">
+        <div className="ui-topbar__left">
+          <div className="ui-brand">
+            <div className="ui-brand__mark" aria-hidden="true">
               <span className="material-symbols-outlined">article</span>
             </div>
-            <span className="folio-brand__name">resume it</span>
+            <span className="ui-brand__name">resume it</span>
           </div>
 
           <nav aria-label="Workspace pages">
-            <div role="tablist" aria-label="Workspace pages" className="folio-nav-tabs">
+            <div role="tablist" aria-label="Workspace pages" className="ui-nav-tabs">
               {NAV_ITEMS.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   role="tab"
                   aria-selected={activeTab === item.id}
-                  className="folio-nav-tab"
+                  className="ui-nav-tab"
                   onClick={() => onSelectTab(item.id)}
                 >
                   {item.label}
@@ -54,10 +54,10 @@ export function TopNav({
           </nav>
         </div>
 
-        <div className="folio-topbar__right">
+        <div className="ui-topbar__right">
           <button
             type="button"
-            className="folio-btn folio-btn--ghost folio-btn--sm"
+            className="ui-btn ui-btn--ghost ui-btn--sm"
             onClick={onOpenLlmModal}
             title="Configure LLM & search providers"
           >
@@ -66,7 +66,7 @@ export function TopNav({
           </button>
           <button
             type="button"
-            className="folio-btn folio-btn--primary"
+            className="ui-btn ui-btn--primary"
             disabled={!canExport}
             onClick={onExportPdf}
           >

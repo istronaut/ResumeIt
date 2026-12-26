@@ -202,7 +202,7 @@ def read_local_repo_file(repo_path: Path, rel_path: str, canonical_root: str, ma
 
 
 def make_display_locator(repo_path: Path, root_entry: LocalDirectoryEntry) -> str:
-    """Format a compact readable locator matching Folio cards (e.g., local/systems/raft-kv)."""
+    """Format a compact readable locator for project cards (e.g., local/systems/raft-kv)."""
     root = Path(root_entry.canonical_path)
     try:
         rel = os.path.relpath(str(repo_path), str(root))

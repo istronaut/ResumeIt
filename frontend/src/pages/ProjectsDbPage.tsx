@@ -248,7 +248,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
   }
 
   return (
-    <main className="folio-page">
+    <main className="ui-page">
       <div className="page-header">
         <div className="page-header__titles">
           <h1 className="page-header__title">Projects DB</h1>
@@ -257,14 +257,14 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
           </p>
         </div>
         <div className="page-header__actions">
-          <span className="folio-badge mono tabular">
+          <span className="ui-badge mono tabular">
             {counts.indexed} projects indexed · {counts.total} total projects
           </span>
-          <button type="button" className="folio-btn folio-btn--secondary" disabled={scanning} onClick={handleScan}>
+          <button type="button" className="ui-btn ui-btn--secondary" disabled={scanning} onClick={handleScan}>
             <span className="material-symbols-outlined" aria-hidden="true">sync</span>
             <span>{scanning ? 'Scanning...' : 'Scan Changed Repos'}</span>
           </button>
-          <button type="button" className="folio-btn folio-btn--primary" onClick={openAddManualModal}>
+          <button type="button" className="ui-btn ui-btn--primary" onClick={openAddManualModal}>
             <span className="material-symbols-outlined" aria-hidden="true">add</span>
             <span>Add Project</span>
           </button>
@@ -272,7 +272,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
       </div>
 
       {scanning && scanEvent && (
-        <div className="folio-card" style={{ gap: 'var(--space-sm)' }}>
+        <div className="ui-card" style={{ gap: 'var(--space-sm)' }}>
           <div className="row-between">
             <span style={{ fontSize: 'var(--text-body-sm)' }}>
               {scanEvent.current_item ? `${scanEvent.current_item}: ` : ''}
@@ -292,7 +292,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
           <span className="material-symbols-outlined" aria-hidden="true">search</span>
           <input
             type="text"
-            className="folio-input"
+            className="ui-input"
             placeholder="Search repositories, local paths, or bullets..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -304,7 +304,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
             <button
               key={d}
               type="button"
-              className="folio-chip"
+              className="ui-chip"
               aria-pressed={domain === d}
               onClick={() => setDomain(d)}
             >
@@ -315,7 +315,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
       </div>
 
       {items.length === 0 ? (
-        <div className="folio-card">
+        <div className="ui-card">
           <p className="text-muted">
             No matching projects in Projects DB yet. Click <strong>Add Project</strong> to add one manually, or connect GitHub / a local directory in Profile &amp; Sources and click <strong>Scan Changed Repos</strong>.
           </p>
@@ -338,12 +338,12 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
               : proj.stage3_bullets;
 
             return (
-              <article key={proj.project_id} className="folio-card folio-card--stretch">
+              <article key={proj.project_id} className="ui-card ui-card--stretch">
                 <div className="stack-md">
-                  <header className="folio-card__header" style={{ alignItems: 'flex-start' }}>
+                  <header className="ui-card__header" style={{ alignItems: 'flex-start' }}>
                     <div className="stack-sm" style={{ gap: '2px', minInlineSize: 0 }}>
                       <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
-                        <h2 className="folio-card__title">{proj.name}</h2>
+                        <h2 className="ui-card__title">{proj.name}</h2>
                         <span className="mono text-muted">{proj.display_locator}</span>
                       </div>
                       <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
@@ -357,16 +357,16 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
                       </p>
                     </div>
                     <div className="row-wrap" style={{ gap: '6px', flexShrink: 0 }}>
-                      <span className="folio-badge">
+                      <span className="ui-badge">
                         {isManual ? 'Manual' : proj.index_status === 'code_verified' ? 'Verified' : 'README'}
                       </span>
                       <div
-                        className="folio-menu-wrap"
+                        className="ui-menu-wrap"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <button
                           type="button"
-                          className="folio-icon-btn"
+                          className="ui-icon-btn"
                           aria-label={`Actions for ${proj.name}`}
                           aria-haspopup="menu"
                           aria-expanded={openMenuId === proj.project_id}
@@ -377,11 +377,11 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
                           <KebabIcon />
                         </button>
                         {openMenuId === proj.project_id && (
-                          <div role="menu" className="folio-menu">
+                          <div role="menu" className="ui-menu">
                             <button
                               type="button"
                               role="menuitem"
-                              className="folio-menu__item"
+                              className="ui-menu__item"
                               onClick={() => {
                                 setOpenMenuId(null);
                                 openEditProjectModal(proj);
@@ -394,7 +394,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
                                 <button
                                   type="button"
                                   role="menuitem"
-                                  className="folio-menu__item"
+                                  className="ui-menu__item"
                                   disabled={verifyingId === proj.project_id}
                                   onClick={() => {
                                     setOpenMenuId(null);
@@ -406,7 +406,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
                                 <button
                                   type="button"
                                   role="menuitem"
-                                  className="folio-menu__item"
+                                  className="ui-menu__item"
                                   onClick={() => {
                                     setOpenMenuId(null);
                                     void handleInspectFiles(proj);
@@ -416,11 +416,11 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
                                 </button>
                               </>
                             )}
-                            <div className="folio-menu__sep" />
+                            <div className="ui-menu__sep" />
                             <button
                               type="button"
                               role="menuitem"
-                              className="folio-menu__item folio-menu__item--danger"
+                              className="ui-menu__item ui-menu__item--danger"
                               onClick={() => {
                                 setOpenMenuId(null);
                                 void handleDeleteProject(proj);
@@ -460,7 +460,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
                         <button
                           key={tag}
                           type="button"
-                          className="folio-chip folio-chip--sm"
+                          className="ui-chip ui-chip--sm"
                           aria-pressed={pressed}
                           onClick={() =>
                             setCardTagFilter((prev) => ({
@@ -515,12 +515,12 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
               {editingId && !editingIsManual ? 'Preserves repo fingerprint · Bullets pinned' : 'Saved to Projects DB · FTS5 searchable'}
             </span>
             <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
-              <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setManualOpen(false)}>
+              <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => setManualOpen(false)}>
                 Cancel
               </button>
               <button
                 type="button"
-                className="folio-btn folio-btn--primary folio-btn--sm"
+                className="ui-btn ui-btn--primary ui-btn--sm"
                 disabled={savingManual}
                 onClick={handleSaveManualProject}
               >
@@ -535,7 +535,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
             <span className="field__label">Project Name *</span>
             <input
               type="text"
-              className="folio-input"
+              className="ui-input"
               placeholder="e.g. edge-wasm-router"
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
@@ -545,7 +545,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
             <span className="field__label">Locator / URL (optional)</span>
             <input
               type="text"
-              className="folio-input mono"
+              className="ui-input mono"
               placeholder="github.com/you/repo or manual/project"
               value={formLocator}
               onChange={(e) => setFormLocator(e.target.value)}
@@ -557,7 +557,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
           <span className="field__label">Tech Stack (comma-separated)</span>
           <input
             type="text"
-            className="folio-input"
+            className="ui-input"
             placeholder="Rust, Wasmtime, Tokio, GitHub Actions"
             value={formTech}
             onChange={(e) => setFormTech(e.target.value)}
@@ -571,7 +571,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
               <button
                 key={dom}
                 type="button"
-                className="folio-chip"
+                className="ui-chip"
                 aria-pressed={formDomains.includes(dom)}
                 onClick={() => toggleFormDomain(dom)}
               >
@@ -585,7 +585,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
           <span className="field__label">Short Summary (optional)</span>
           <input
             type="text"
-            className="folio-input"
+            className="ui-input"
             placeholder="One-line overview of what the project does"
             value={formSummary}
             onChange={(e) => setFormSummary(e.target.value)}
@@ -597,18 +597,18 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
             <span className="field__label">Resume Bullets</span>
             <button
               type="button"
-              className="folio-btn folio-btn--secondary folio-btn--sm"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
               onClick={() => setFormBullets((prev) => [...prev, { text: '', domain: '' }])}
             >
               + Add bullet
             </button>
           </div>
           {formBullets.map((b, idx) => (
-            <div key={idx} className="folio-subcard" style={{ gap: 'var(--space-xs)' }}>
+            <div key={idx} className="ui-subcard" style={{ gap: 'var(--space-xs)' }}>
               <div className="row-between">
                 <select
                   aria-label={`Bullet ${idx + 1} domain tag`}
-                  className="folio-select"
+                  className="ui-select"
                   style={{ inlineSize: 'auto', paddingBlock: '4px', fontSize: 'var(--text-label-md)' }}
                   value={b.domain}
                   onChange={(e) => {
@@ -625,7 +625,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
                 {formBullets.length > 1 && (
                   <button
                     type="button"
-                    className="folio-btn folio-btn--ghost folio-btn--sm"
+                    className="ui-btn ui-btn--ghost ui-btn--sm"
                     aria-label="Remove bullet"
                     onClick={() => setFormBullets((prev) => prev.filter((_, i) => i !== idx))}
                   >
@@ -635,7 +635,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
               </div>
               <textarea
                 rows={2}
-                className="folio-textarea"
+                className="ui-textarea"
                 placeholder="Action verb + what you built + verified metric..."
                 value={b.text}
                 onChange={(e) => {
@@ -664,7 +664,7 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
             <div className="row-wrap">
               <button
                 type="button"
-                className="folio-btn folio-btn--primary folio-btn--sm"
+                className="ui-btn ui-btn--primary ui-btn--sm"
                 disabled={!inspectProject || verifyingId === inspectProject.project_id}
                 onClick={() => inspectProject && handleVerifySingle(inspectProject.project_id)}
               >
@@ -676,10 +676,10 @@ export function ProjectsDbPage({ notify }: ProjectsDbPageProps) {
       >
         {inspectProject?.stage2_verification?.claims_ledger?.length ? (
           inspectProject.stage2_verification.claims_ledger.map((c) => (
-            <div key={c.claim_id} className="folio-subcard">
+            <div key={c.claim_id} className="ui-subcard">
               <div className="row-between">
                 <strong style={{ fontSize: 'var(--text-body-sm)' }}>{c.claim_text}</strong>
-                <span className={`folio-badge ${c.status === 'contradicted' ? 'folio-badge--error' : ''}`}>
+                <span className={`ui-badge ${c.status === 'contradicted' ? 'ui-badge--error' : ''}`}>
                   {c.status.replace('_', ' ')}
                 </span>
               </div>

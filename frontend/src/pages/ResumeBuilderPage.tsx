@@ -252,7 +252,7 @@ export function ResumeBuilderPage({
           <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
             <select
               aria-label="Resume template"
-              className="folio-select"
+              className="ui-select"
               style={{ inlineSize: 'auto', paddingBlock: '5px', fontSize: 'var(--text-label-md)' }}
               value={activeVer?.template_id || templates.find((t) => t.is_default)?.template_id || ''}
               disabled={!activeResume || compiling}
@@ -267,8 +267,8 @@ export function ResumeBuilderPage({
 
             {activeVer?.compilation && (
               <span
-                className={`folio-badge mono tabular ${
-                  activeVer.compilation.status !== 'success' || pageCount > 1 ? 'folio-badge--error' : ''
+                className={`ui-badge mono tabular ${
+                  activeVer.compilation.status !== 'success' || pageCount > 1 ? 'ui-badge--error' : ''
                 }`}
               >
                 {activeVer.compilation.status === 'success'
@@ -304,7 +304,7 @@ export function ResumeBuilderPage({
 
             <button
               type="button"
-              className="folio-btn folio-btn--secondary folio-btn--sm"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
               disabled={!activeResume}
               onClick={handleCopyLatex}
             >
@@ -314,7 +314,7 @@ export function ResumeBuilderPage({
 
             <a
               href={activeResume ? `/api/resumes/${activeResume.resume_id}/tex` : undefined}
-              className="folio-btn folio-btn--secondary folio-btn--sm"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
               style={{ textDecoration: 'none', opacity: activeResume ? 1 : 0.5, pointerEvents: activeResume ? 'auto' : 'none' }}
             >
               <span className="material-symbols-outlined" aria-hidden="true">download</span>
@@ -334,10 +334,10 @@ export function ResumeBuilderPage({
                 Parse a target job description in JD &amp; Research or assemble immediately using your current Profile &amp; Projects DB.
               </p>
               <div className="row-wrap" style={{ justifyContent: 'center', gap: 'var(--space-sm)' }}>
-                <button type="button" className="folio-btn folio-btn--secondary" onClick={onGoToResearch}>
+                <button type="button" className="ui-btn ui-btn--secondary" onClick={onGoToResearch}>
                   Open JD &amp; Research
                 </button>
-                <button type="button" className="folio-btn folio-btn--primary" disabled={assembling} onClick={handleAssembleFresh}>
+                <button type="button" className="ui-btn ui-btn--primary" disabled={assembling} onClick={handleAssembleFresh}>
                   {assembling ? 'Assembling...' : 'Assemble Resume'}
                 </button>
               </div>
@@ -346,7 +346,7 @@ export function ResumeBuilderPage({
         ) : viewMode === 'preview' ? (
           <div className="builder-preview-scroll">
             {compileErrors.length > 0 && (
-              <div className="folio-notice folio-notice--error" style={{ maxInlineSize: '780px', inlineSize: '100%' }}>
+              <div className="ui-notice ui-notice--error" style={{ maxInlineSize: '780px', inlineSize: '100%' }}>
                 <span className="material-symbols-outlined" aria-hidden="true">error</span>
                 <div>
                   <strong>Compilation failed:</strong>{' '}
@@ -367,7 +367,7 @@ export function ResumeBuilderPage({
               </span>
               <button
                 type="button"
-                className="folio-btn folio-btn--primary folio-btn--sm"
+                className="ui-btn ui-btn--primary ui-btn--sm"
                 disabled={compiling}
                 onClick={handleRecompile}
               >
@@ -376,7 +376,7 @@ export function ResumeBuilderPage({
               </button>
             </div>
             {compileErrors.length > 0 && (
-              <div className="folio-notice folio-notice--error">
+              <div className="ui-notice ui-notice--error">
                 <span className="material-symbols-outlined" aria-hidden="true">error</span>
                 <span>
                   {compileErrors.map((e) => (e.line ? `Line ${e.line}: ${e.message}` : e.message)).join(' | ')}
@@ -399,14 +399,14 @@ export function ResumeBuilderPage({
       <aside className="agent-pane">
         <div className="agent-pane__header">
           <div className="row-between">
-            <div className="folio-card__title-group">
+            <div className="ui-card__title-group">
               <span className="material-symbols-outlined" aria-hidden="true">terminal</span>
-              <h2 className="folio-card__title">Resume Agent</h2>
+              <h2 className="ui-card__title">Resume Agent</h2>
             </div>
             {activeResume && (
               <button
                 type="button"
-                className="folio-btn folio-btn--ghost folio-btn--sm"
+                className="ui-btn ui-btn--ghost ui-btn--sm"
                 disabled={assembling}
                 onClick={handleAssembleFresh}
                 title="Re-assemble fresh from active JD"
@@ -417,10 +417,10 @@ export function ResumeBuilderPage({
           </div>
 
           <div className="row-wrap" style={{ gap: '6px' }}>
-            <span className="folio-badge mono">requirements.md</span>
+            <span className="ui-badge mono">requirements.md</span>
             <button
               type="button"
-              className="folio-btn folio-btn--secondary folio-btn--sm"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
               disabled={!activeResume}
               onClick={openProjectsModal}
             >
@@ -429,7 +429,7 @@ export function ResumeBuilderPage({
             </button>
             <button
               type="button"
-              className="folio-btn folio-btn--secondary folio-btn--sm"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
               disabled={!activeResume}
               onClick={openAchievementsModal}
             >
@@ -480,7 +480,7 @@ export function ResumeBuilderPage({
           <textarea
             id="agent-composer"
             rows={2}
-            className="folio-textarea"
+            className="ui-textarea"
             style={{ resize: 'none' }}
             placeholder="Ask agent to edit bullets, swap projects, or adjust LaTeX..."
             value={chatInput}
@@ -495,7 +495,7 @@ export function ResumeBuilderPage({
           />
           <button
             type="submit"
-            className="folio-btn folio-btn--primary folio-btn--icon"
+            className="ui-btn ui-btn--primary ui-btn--icon"
             aria-label="Send instruction to agent"
             disabled={!activeResume || !chatInput.trim() || sendingChat}
           >
@@ -516,10 +516,10 @@ export function ResumeBuilderPage({
               {selectedProjIds.length} of {allProjects.length} selected
             </span>
             <div className="row-wrap">
-              <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setProjectsOpen(false)}>
+              <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => setProjectsOpen(false)}>
                 Cancel
               </button>
-              <button type="button" className="folio-btn folio-btn--primary folio-btn--sm" disabled={compiling} onClick={applySelection}>
+              <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" disabled={compiling} onClick={applySelection}>
                 Apply Selection
               </button>
             </div>
@@ -544,10 +544,10 @@ export function ResumeBuilderPage({
                 />
                 <div className="stack-sm" style={{ flex: 1, gap: '4px' }}>
                   <div className="row-between">
-                    <span className="folio-card__title">{proj.name}</span>
+                    <span className="ui-card__title">{proj.name}</span>
                     <div className="row-wrap">
                       {proj.domains.slice(0, 2).map((d) => (
-                        <span key={d} className="folio-badge">{d}</span>
+                        <span key={d} className="ui-badge">{d}</span>
                       ))}
                     </div>
                   </div>
@@ -574,10 +574,10 @@ export function ResumeBuilderPage({
               {selectedAchIds.length + selectedCredIds.length} selected
             </span>
             <div className="row-wrap">
-              <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setAchievementsOpen(false)}>
+              <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => setAchievementsOpen(false)}>
                 Cancel
               </button>
-              <button type="button" className="folio-btn folio-btn--primary folio-btn--sm" disabled={compiling} onClick={applySelection}>
+              <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" disabled={compiling} onClick={applySelection}>
                 Apply Selection
               </button>
             </div>
@@ -597,8 +597,8 @@ export function ResumeBuilderPage({
             />
             <div className="stack-sm" style={{ flex: 1, gap: '4px' }}>
               <div className="row-between">
-                <span className="folio-card__title">{c.title}</span>
-                <span className="folio-badge">{c.type.replace('_', ' ')}</span>
+                <span className="ui-card__title">{c.title}</span>
+                <span className="ui-badge">{c.type.replace('_', ' ')}</span>
               </div>
               <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>{c.description}</p>
             </div>
@@ -617,8 +617,8 @@ export function ResumeBuilderPage({
             />
             <div className="stack-sm" style={{ flex: 1, gap: '4px' }}>
               <div className="row-between">
-                <span className="folio-card__title">{a.title}</span>
-                <span className="folio-badge">{a.category.replace('_', '-')}</span>
+                <span className="ui-card__title">{a.title}</span>
+                <span className="ui-badge">{a.category.replace('_', '-')}</span>
               </div>
               <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>{a.description}</p>
             </div>
@@ -638,12 +638,12 @@ export function ResumeBuilderPage({
         maxWidth="480px"
         footer={
           <>
-            <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setPendingTemplateId(null)}>
+            <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => setPendingTemplateId(null)}>
               Keep Current .tex
             </button>
             <button
               type="button"
-              className="folio-btn folio-btn--primary folio-btn--sm"
+              className="ui-btn ui-btn--primary ui-btn--sm"
               onClick={() => pendingTemplateId && void doTemplateSwitch(pendingTemplateId)}
             >
               Switch &amp; Regenerate

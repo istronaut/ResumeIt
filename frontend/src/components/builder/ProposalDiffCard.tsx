@@ -12,11 +12,11 @@ export function ProposalDiffCard({ proposal, onApply, onDismiss, busy }: Proposa
   const [showDiff, setShowDiff] = useState(false);
 
   return (
-    <article className="folio-card" style={{ padding: '12px var(--space-md)', gap: 'var(--space-sm)' }}>
+    <article className="ui-card" style={{ padding: '12px var(--space-md)', gap: 'var(--space-sm)' }}>
       <header className="stack-sm" style={{ gap: '2px' }}>
         <div className="row-between">
-          <h3 className="folio-card__title" style={{ fontSize: 'var(--text-body-md)' }}>{proposal.title}</h3>
-          <span className="folio-badge mono">
+          <h3 className="ui-card__title" style={{ fontSize: 'var(--text-body-md)' }}>{proposal.title}</h3>
+          <span className="ui-badge mono">
             {proposal.status === 'pending'
               ? `${proposal.dry_run_compile.page_count ?? 1}p OK`
               : proposal.status}
@@ -32,7 +32,7 @@ export function ProposalDiffCard({ proposal, onApply, onDismiss, busy }: Proposa
       <p style={{ fontSize: 'var(--text-body-sm)', lineHeight: 1.45 }}>{proposal.summary}</p>
 
       {proposal.grounding_warnings.length > 0 && (
-        <div className="folio-notice folio-notice--error">
+        <div className="ui-notice ui-notice--error">
           <span className="material-symbols-outlined" aria-hidden="true">warning</span>
           <span>{proposal.grounding_warnings.join(' · ')}</span>
         </div>
@@ -42,7 +42,7 @@ export function ProposalDiffCard({ proposal, onApply, onDismiss, busy }: Proposa
         <div className="stack-sm" style={{ gap: '6px' }}>
           <button
             type="button"
-            className="folio-btn folio-btn--ghost folio-btn--sm"
+            className="ui-btn ui-btn--ghost ui-btn--sm"
             style={{ alignSelf: 'flex-start', paddingInline: 0 }}
             onClick={() => setShowDiff((v) => !v)}
           >
@@ -68,10 +68,10 @@ export function ProposalDiffCard({ proposal, onApply, onDismiss, busy }: Proposa
       )}
 
       {proposal.status === 'pending' && (
-        <footer className="folio-card__footer" style={{ justifyContent: 'flex-end' }}>
+        <footer className="ui-card__footer" style={{ justifyContent: 'flex-end' }}>
           <button
             type="button"
-            className="folio-btn folio-btn--secondary folio-btn--sm"
+            className="ui-btn ui-btn--secondary ui-btn--sm"
             disabled={busy}
             onClick={() => onDismiss(proposal.proposal_id)}
           >
@@ -79,7 +79,7 @@ export function ProposalDiffCard({ proposal, onApply, onDismiss, busy }: Proposa
           </button>
           <button
             type="button"
-            className="folio-btn folio-btn--primary folio-btn--sm"
+            className="ui-btn ui-btn--primary ui-btn--sm"
             disabled={busy}
             onClick={() => onApply(proposal.proposal_id)}
           >

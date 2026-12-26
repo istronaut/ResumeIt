@@ -44,10 +44,10 @@ export function LlmStatusDialog({ open, onClose, status, onUpdated }: LlmStatusD
         <>
           <span className="mono text-muted">Active: {status?.resolved_provider || 'offline'}</span>
           <div className="row-wrap">
-            <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={onClose}>
+            <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={onClose}>
               Cancel
             </button>
-            <button type="button" className="folio-btn folio-btn--primary folio-btn--sm" disabled={saving} onClick={save}>
+            <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" disabled={saving} onClick={save}>
               {saving ? 'Saving...' : 'Save'}
             </button>
           </div>
@@ -55,21 +55,21 @@ export function LlmStatusDialog({ open, onClose, status, onUpdated }: LlmStatusD
       }
     >
       <div className="stack-sm">
-        <div className="folio-subcard row-between" style={{ flexDirection: 'row' }}>
+        <div className="ui-subcard row-between" style={{ flexDirection: 'row' }}>
           <span>Google Gemini ({status?.gemini_model})</span>
-          <span className="folio-badge">{status?.gemini ? 'Key configured' : 'Not set'}</span>
+          <span className="ui-badge">{status?.gemini ? 'Key configured' : 'Not set'}</span>
         </div>
-        <div className="folio-subcard row-between" style={{ flexDirection: 'row' }}>
+        <div className="ui-subcard row-between" style={{ flexDirection: 'row' }}>
           <span>NVIDIA NIM ({status?.nvidia_model})</span>
-          <span className="folio-badge">{status?.nvidia_nim ? 'Key configured' : 'Not set'}</span>
+          <span className="ui-badge">{status?.nvidia_nim ? 'Key configured' : 'Not set'}</span>
         </div>
-        <div className="folio-subcard row-between" style={{ flexDirection: 'row' }}>
+        <div className="ui-subcard row-between" style={{ flexDirection: 'row' }}>
           <span>Local Ollama ({status?.ollama_host})</span>
-          <span className="folio-badge">{status?.ollama ? `Online (${status.ollama_models.length} models)` : 'Offline'}</span>
+          <span className="ui-badge">{status?.ollama ? `Online (${status.ollama_models.length} models)` : 'Offline'}</span>
         </div>
       </div>
 
-      <div className="folio-subcard">
+      <div className="ui-subcard">
         <strong style={{ fontSize: 'var(--text-label-md)' }}>Web Search Grounding (Module 1)</strong>
         <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
           Gemini Grounding: {status?.search_providers.gemini_grounding ? 'ready' : 'off'} · Tavily:{' '}
@@ -80,7 +80,7 @@ export function LlmStatusDialog({ open, onClose, status, onUpdated }: LlmStatusD
 
       <label className="field">
         <span className="field__label">Preferred Provider</span>
-        <select className="folio-select" value={provider} onChange={(e) => setProvider(e.target.value)}>
+        <select className="ui-select" value={provider} onChange={(e) => setProvider(e.target.value)}>
           <option value="auto">Auto (Gemini → NVIDIA NIM → Ollama)</option>
           <option value="gemini">Google Gemini</option>
           <option value="nvidia_nim">NVIDIA NIM</option>
@@ -92,7 +92,7 @@ export function LlmStatusDialog({ open, onClose, status, onUpdated }: LlmStatusD
         <span className="field__label">Model Override (optional)</span>
         <input
           type="text"
-          className="folio-input mono"
+          className="ui-input mono"
           placeholder="e.g. gemini-2.5-flash or qwen2.5-coder:7b"
           value={model}
           onChange={(e) => setModel(e.target.value)}

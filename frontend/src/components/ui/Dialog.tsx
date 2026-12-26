@@ -26,7 +26,7 @@ export function Dialog({ open, onClose, title, subtitle, children, footer, maxWi
   return (
     <dialog
       ref={ref}
-      className="folio-dialog"
+      className="ui-dialog"
       style={maxWidth ? { inlineSize: `min(${maxWidth}, calc(100vw - 2rem))` } : undefined}
       onClose={onClose}
       onClick={(e) => {
@@ -35,22 +35,22 @@ export function Dialog({ open, onClose, title, subtitle, children, footer, maxWi
         }
       }}
     >
-      <header className="folio-dialog__header">
+      <header className="ui-dialog__header">
         <div className="stack-sm" style={{ gap: '2px' }}>
-          <h2 className="folio-dialog__title">{title}</h2>
+          <h2 className="ui-dialog__title">{title}</h2>
           {subtitle && <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>{subtitle}</p>}
         </div>
         <button
           type="button"
-          className="folio-btn folio-btn--ghost folio-btn--icon"
+          className="ui-btn ui-btn--ghost ui-btn--icon"
           aria-label="Close modal"
           onClick={onClose}
         >
           <span className="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </header>
-      <div className="folio-dialog__body">{children}</div>
-      {footer && <footer className="folio-dialog__footer">{footer}</footer>}
+      <div className="ui-dialog__body">{children}</div>
+      {footer && <footer className="ui-dialog__footer">{footer}</footer>}
     </dialog>
   );
 }
