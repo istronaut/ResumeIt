@@ -12,23 +12,63 @@ import { LatexEditor } from '../components/builder/LatexEditor';
 import { PdfCanvasPreview } from '../components/builder/PdfCanvasPreview';
 import { Dialog } from '../components/ui/Dialog';
 
-function TextCursorIcon() {
+function RenameCursorIcon() {
   return (
     <svg
       width="16"
       height="16"
-      viewBox="0 0 20 20"
+      viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M6.5 3.5h7" />
-      <path d="M10 3.5v13" />
-      <path d="M6.5 16.5h7" />
-      <path d="M8 10h4" />
+      <path d="M8 4a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4" />
+      <path d="M16 4a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4" />
+      <path d="M9 12h6" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+    </svg>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="2.75" />
     </svg>
   );
 }
@@ -443,13 +483,13 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                     <strong style={{ fontSize: 'var(--text-title-md)' }}>{t.name}</strong>
                     <span className="mono text-muted">{t.filename}</span>
                   </div>
-                  <div className="row-wrap">
+                  <div className="template-actions">
                     {t.is_default ? (
-                      <span className="folio-badge folio-badge--strong">Default</span>
+                      <span className="folio-status-pill">Default</span>
                     ) : (
                       <button
                         type="button"
-                        className="folio-btn folio-btn--ghost folio-btn--sm"
+                        className="folio-btn folio-btn--secondary folio-btn--sm"
                         onClick={async () => {
                           await api.setDefaultTemplate(t.template_id);
                           onTemplatesChanged();
@@ -458,34 +498,36 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                         Set default
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className="folio-icon-btn"
-                      title="Rename template"
-                      aria-label={`Rename ${t.name}`}
-                      onClick={() => openRenameModal(t)}
-                    >
-                      <TextCursorIcon />
-                    </button>
-                    <button
-                      type="button"
-                      className="folio-icon-btn folio-icon-btn--danger"
-                      title="Delete template"
-                      aria-label={`Delete ${t.name}`}
-                      disabled={templates.length <= 1}
-                      onClick={() => handleDeleteTemplate(t)}
-                    >
-                      <span className="material-symbols-outlined" aria-hidden="true">delete</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="folio-icon-btn"
-                      title="Preview template"
-                      aria-label={`Preview ${t.name}`}
-                      onClick={() => handleOpenPreviewTemplate(t)}
-                    >
-                      <span className="material-symbols-outlined" aria-hidden="true">visibility</span>
-                    </button>
+                    <div className="template-icon-group">
+                      <button
+                        type="button"
+                        className="folio-icon-btn"
+                        title="Rename template"
+                        aria-label={`Rename ${t.name}`}
+                        onClick={() => openRenameModal(t)}
+                      >
+                        <RenameCursorIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="folio-icon-btn folio-icon-btn--danger"
+                        title="Delete template"
+                        aria-label={`Delete ${t.name}`}
+                        disabled={templates.length <= 1}
+                        onClick={() => handleDeleteTemplate(t)}
+                      >
+                        <TrashIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="folio-icon-btn"
+                        title="Preview template"
+                        aria-label={`Preview ${t.name}`}
+                        onClick={() => handleOpenPreviewTemplate(t)}
+                      >
+                        <EyeIcon />
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
