@@ -100,9 +100,15 @@ export interface CredentialItem {
 
 export interface SkillsGroup {
   languages: string[];
-  infrastructure: string[];
   frameworks: string[];
-  other: string[];
+  databases: string[];
+  cloud: string[];
+  devops: string[];
+  ai_ml: string[];
+  game_graphics: string[];
+  tools: string[];
+  infrastructure?: string[];
+  other?: string[];
 }
 
 export interface UserProfile {

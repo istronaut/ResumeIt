@@ -57,6 +57,7 @@ def _profile_preview_slice(profile: UserProfile) -> dict[str, Any]:
         "contact": profile.contact.model_dump(),
         "education": [e.model_dump() for e in profile.education],
         "work_experience": [w.model_dump() for w in profile.work_experience],
+        "skills": profile.skills.model_dump(),
     }
 
 
@@ -137,6 +138,26 @@ def _sample_preview_content(profile: UserProfile | None = None) -> CanonicalResu
         if w.company.strip() or w.role.strip()
     ]
 
+    user_skill_groups = [
+        CanonicalSkillGroup(category=cat, items=items)
+        for cat, items in (
+            ("Languages", prof.skills.languages),
+            ("Frameworks & Libraries", prof.skills.frameworks),
+            ("Databases", prof.skills.databases),
+            ("Cloud", prof.skills.cloud),
+            ("DevOps & Infra", prof.skills.devops + [x for x in prof.skills.infrastructure if x not in prof.skills.devops]),
+            ("AI / ML", prof.skills.ai_ml),
+            ("Game & Graphics", prof.skills.game_graphics),
+            ("Tools", prof.skills.tools + [x for x in prof.skills.other if x not in prof.skills.tools]),
+        )
+        if items
+    ]
+    skills_grouped = user_skill_groups or [
+        CanonicalSkillGroup(category="Languages", items=["Go", "Rust", "C++", "Python", "SQL"]),
+        CanonicalSkillGroup(category="Databases", items=["PostgreSQL", "RocksDB", "Redis"]),
+        CanonicalSkillGroup(category="Cloud & DevOps", items=["AWS", "Kubernetes", "Docker", "Prometheus", "GitHub Actions"]),
+    ]
+
     return CanonicalResumeContent(
         header=header,
         education=education,
@@ -177,10 +198,7 @@ def _sample_preview_content(profile: UserProfile | None = None) -> CanonicalResu
                 text="1st Place, ETHGlobal Systems Infrastructure Track — deterministic state-sync verifier (2025).",
             ),
         ],
-        skills_grouped=[
-            CanonicalSkillGroup(category="Languages", items=["Go", "Rust", "C++", "Python", "SQL"]),
-            CanonicalSkillGroup(category="Infrastructure", items=["Kubernetes", "gRPC", "RocksDB", "Prometheus", "GitHub Actions"]),
-        ],
+        skills_grouped=skills_grouped,
     )
 
 

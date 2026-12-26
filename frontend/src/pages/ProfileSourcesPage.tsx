@@ -81,7 +81,16 @@ interface ProfileSourcesPageProps {
 
 export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: ProfileSourcesPageProps) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [skillsDraft, setSkillsDraft] = useState({ languages: '', infrastructure: '', frameworks: '' });
+  const [skillsDraft, setSkillsDraft] = useState({
+    languages: '',
+    frameworks: '',
+    databases: '',
+    cloud: '',
+    devops: '',
+    ai_ml: '',
+    game_graphics: '',
+    tools: '',
+  });
   const [expBulletsDraft, setExpBulletsDraft] = useState<Record<string, string>>({});
   const [sources, setSources] = useState<DataSourcesConfig | null>(null);
   const [saving, setSaving] = useState(false);
@@ -126,14 +135,25 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
   const [renameValue, setRenameValue] = useState('');
   const [renaming, setRenaming] = useState(false);
 
+  function skillsToDraft(s: UserProfile['skills']) {
+    const mergedDevops = Array.from(new Set([...(s.devops || []), ...(s.infrastructure || [])]));
+    const mergedTools = Array.from(new Set([...(s.tools || []), ...(s.other || [])]));
+    return {
+      languages: (s.languages || []).join(', '),
+      frameworks: (s.frameworks || []).join(', '),
+      databases: (s.databases || []).join(', '),
+      cloud: (s.cloud || []).join(', '),
+      devops: mergedDevops.join(', '),
+      ai_ml: (s.ai_ml || []).join(', '),
+      game_graphics: (s.game_graphics || []).join(', '),
+      tools: mergedTools.join(', '),
+    };
+  }
+
   async function loadAll() {
     const [p, s] = await Promise.all([api.getProfile(), api.getSources()]);
     setProfile(p);
-    setSkillsDraft({
-      languages: p.skills.languages.join(', '),
-      infrastructure: p.skills.infrastructure.join(', '),
-      frameworks: p.skills.frameworks.join(', '),
-    });
+    setSkillsDraft(skillsToDraft(p.skills));
     setExpBulletsDraft(
       Object.fromEntries(p.work_experience.map((w) => [w.id, w.bullets.join('\n')]))
     );
@@ -158,6 +178,21 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
       .filter(Boolean);
   }
 
+  function draftToSkills() {
+    return {
+      languages: parseCsv(skillsDraft.languages),
+      frameworks: parseCsv(skillsDraft.frameworks),
+      databases: parseCsv(skillsDraft.databases),
+      cloud: parseCsv(skillsDraft.cloud),
+      devops: parseCsv(skillsDraft.devops),
+      ai_ml: parseCsv(skillsDraft.ai_ml),
+      game_graphics: parseCsv(skillsDraft.game_graphics),
+      tools: parseCsv(skillsDraft.tools),
+      infrastructure: [],
+      other: [],
+    };
+  }
+
   async function handleSaveProfile() {
     if (!profile) return;
     setSaving(true);
@@ -168,20 +203,11 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
           ...w,
           bullets: expBulletsDraft[w.id] !== undefined ? parseLines(expBulletsDraft[w.id]) : w.bullets,
         })),
-        skills: {
-          ...profile.skills,
-          languages: parseCsv(skillsDraft.languages),
-          infrastructure: parseCsv(skillsDraft.infrastructure),
-          frameworks: parseCsv(skillsDraft.frameworks),
-        },
+        skills: draftToSkills(),
       };
       const updated = await api.updateProfile(payload);
       setProfile(updated);
-      setSkillsDraft({
-        languages: updated.skills.languages.join(', '),
-        infrastructure: updated.skills.infrastructure.join(', '),
-        frameworks: updated.skills.frameworks.join(', '),
-      });
+      setSkillsDraft(skillsToDraft(updated.skills));
       setExpBulletsDraft(
         Object.fromEntries(updated.work_experience.map((w) => [w.id, w.bullets.join('\n')]))
       );
@@ -989,51 +1015,91 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
             </header>
             <div className="profile-form-grid">
               <label className="field">
-                <span className="field__label">Languages (comma-separated)</span>
+                <span className="field__label">Languages</span>
                 <input
                   type="text"
                   className="folio-input"
-                  placeholder="Go, Rust, Python, TypeScript, SQL"
+                  placeholder="Go, Python, C++, TypeScript, Rust, SQL"
                   value={skillsDraft.languages}
                   onChange={(e) => setSkillsDraft((prev) => ({ ...prev, languages: e.target.value }))}
-                  onBlur={() =>
-                    setProfile({
-                      ...profile,
-                      skills: { ...profile.skills, languages: parseCsv(skillsDraft.languages) },
-                    })
-                  }
+                  onBlur={() => setProfile({ ...profile, skills: draftToSkills() })}
                 />
               </label>
               <label className="field">
-                <span className="field__label">Infrastructure (comma-separated)</span>
+                <span className="field__label">Frameworks &amp; Libraries</span>
                 <input
                   type="text"
                   className="folio-input"
-                  placeholder="Docker, Kubernetes, Prometheus, GitHub Actions"
-                  value={skillsDraft.infrastructure}
-                  onChange={(e) => setSkillsDraft((prev) => ({ ...prev, infrastructure: e.target.value }))}
-                  onBlur={() =>
-                    setProfile({
-                      ...profile,
-                      skills: { ...profile.skills, infrastructure: parseCsv(skillsDraft.infrastructure) },
-                    })
-                  }
-                />
-              </label>
-              <label className="field" style={{ gridColumn: '1 / -1' }}>
-                <span className="field__label">Frameworks &amp; Libraries (comma-separated)</span>
-                <input
-                  type="text"
-                  className="folio-input"
-                  placeholder="React, FastAPI, Three.js, PyTorch"
+                  placeholder="React, FastAPI, Gin, Three.js, Next.js"
                   value={skillsDraft.frameworks}
                   onChange={(e) => setSkillsDraft((prev) => ({ ...prev, frameworks: e.target.value }))}
-                  onBlur={() =>
-                    setProfile({
-                      ...profile,
-                      skills: { ...profile.skills, frameworks: parseCsv(skillsDraft.frameworks) },
-                    })
-                  }
+                  onBlur={() => setProfile({ ...profile, skills: draftToSkills() })}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">Databases &amp; Storage</span>
+                <input
+                  type="text"
+                  className="folio-input"
+                  placeholder="PostgreSQL, MySQL, SQLite, Redis, MongoDB"
+                  value={skillsDraft.databases}
+                  onChange={(e) => setSkillsDraft((prev) => ({ ...prev, databases: e.target.value }))}
+                  onBlur={() => setProfile({ ...profile, skills: draftToSkills() })}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">Cloud Platforms</span>
+                <input
+                  type="text"
+                  className="folio-input"
+                  placeholder="AWS, GCP, Azure, Cloudflare, Vercel"
+                  value={skillsDraft.cloud}
+                  onChange={(e) => setSkillsDraft((prev) => ({ ...prev, cloud: e.target.value }))}
+                  onBlur={() => setProfile({ ...profile, skills: draftToSkills() })}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">DevOps &amp; Infrastructure</span>
+                <input
+                  type="text"
+                  className="folio-input"
+                  placeholder="Docker, Kubernetes, Terraform, GitHub Actions, Linux"
+                  value={skillsDraft.devops}
+                  onChange={(e) => setSkillsDraft((prev) => ({ ...prev, devops: e.target.value }))}
+                  onBlur={() => setProfile({ ...profile, skills: draftToSkills() })}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">AI / ML &amp; Data</span>
+                <input
+                  type="text"
+                  className="folio-input"
+                  placeholder="PyTorch, LangChain, OpenCV, Pandas, FAISS"
+                  value={skillsDraft.ai_ml}
+                  onChange={(e) => setSkillsDraft((prev) => ({ ...prev, ai_ml: e.target.value }))}
+                  onBlur={() => setProfile({ ...profile, skills: draftToSkills() })}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">Game &amp; Graphics</span>
+                <input
+                  type="text"
+                  className="folio-input"
+                  placeholder="Unity, Unreal, Godot, OpenGL, WebGL, GLSL"
+                  value={skillsDraft.game_graphics}
+                  onChange={(e) => setSkillsDraft((prev) => ({ ...prev, game_graphics: e.target.value }))}
+                  onBlur={() => setProfile({ ...profile, skills: draftToSkills() })}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">Developer Tools &amp; Protocols</span>
+                <input
+                  type="text"
+                  className="folio-input"
+                  placeholder="Git, gRPC, GraphQL, WebSockets, Nginx"
+                  value={skillsDraft.tools}
+                  onChange={(e) => setSkillsDraft((prev) => ({ ...prev, tools: e.target.value }))}
+                  onBlur={() => setProfile({ ...profile, skills: draftToSkills() })}
                 />
               </label>
             </div>

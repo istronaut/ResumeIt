@@ -116,8 +116,15 @@ class CredentialItem(BaseModel):
 
 class SkillsGroup(BaseModel):
     languages: list[str] = Field(default_factory=list)
-    infrastructure: list[str] = Field(default_factory=list)
     frameworks: list[str] = Field(default_factory=list)
+    databases: list[str] = Field(default_factory=list)
+    cloud: list[str] = Field(default_factory=list)
+    devops: list[str] = Field(default_factory=list)
+    ai_ml: list[str] = Field(default_factory=list)
+    game_graphics: list[str] = Field(default_factory=list)
+    tools: list[str] = Field(default_factory=list)
+    # Legacy fields kept for backwards-compatible deserialization
+    infrastructure: list[str] = Field(default_factory=list)
     other: list[str] = Field(default_factory=list)
 
 

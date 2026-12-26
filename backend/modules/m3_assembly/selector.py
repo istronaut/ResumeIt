@@ -309,15 +309,47 @@ def build_cross_validation_selection(
         for w in profile.work_experience
     ]
 
+    def _dedup(items: list[str]) -> list[str]:
+        seen: set[str] = set()
+        out: list[str] = []
+        for it in items:
+            clean = it.strip()
+            key = clean.lower()
+            if clean and key not in seen:
+                seen.add(key)
+                out.append(clean)
+        return out
+
+    raw_skill_groups: list[tuple[str, list[str], set[str]]] = [
+        ("Languages", _dedup(profile.skills.languages), {"backend", "frontend", "ai", "devops", "cloud", "systems", "data", "game"}),
+        ("Frameworks & Libraries", _dedup(profile.skills.frameworks), {"frontend", "backend", "ai", "game"}),
+        ("Databases", _dedup(profile.skills.databases), {"backend", "systems", "data", "cloud"}),
+        ("Cloud", _dedup(profile.skills.cloud), {"cloud", "devops", "backend", "systems"}),
+        ("DevOps & Infra", _dedup(profile.skills.devops + profile.skills.infrastructure), {"devops", "cloud", "systems", "backend"}),
+        ("AI / ML", _dedup(profile.skills.ai_ml), {"ai", "data"}),
+        ("Game & Graphics", _dedup(profile.skills.game_graphics), {"game", "frontend"}),
+        ("Tools", _dedup(profile.skills.tools + profile.skills.other), {"backend", "frontend", "devops", "systems"}),
+    ]
+
+    # Prioritize groups and items matching the target JD's domains & required skills
+    def _group_priority(entry: tuple[str, list[str], set[str]]) -> tuple[int, int]:
+        label, items, doms = entry
+        if label == "Languages":
+            return (0, 0)
+        dom_hit = 1 if (not target_domains_low or bool(doms & target_domains_low)) else 0
+        kw_hits = sum(1 for it in items if re.sub(r"[^a-z0-9+.#]", "", it.lower()) in req_keywords)
+        return (1 if dom_hit else 2, -kw_hits)
+
     skills_grouped: list[CanonicalSkillGroup] = []
-    for label, items in (
-        ("Languages", profile.skills.languages),
-        ("Infrastructure", profile.skills.infrastructure),
-        ("Frameworks", profile.skills.frameworks),
-        ("Other", profile.skills.other),
-    ):
-        if items:
-            skills_grouped.append(CanonicalSkillGroup(category=label, items=items))
+    for label, items, _ in sorted(raw_skill_groups, key=_group_priority):
+        if not items:
+            continue
+        if req_keywords:
+            items = sorted(
+                items,
+                key=lambda it: 0 if re.sub(r"[^a-z0-9+.#]", "", it.lower()) in req_keywords else 1,
+            )
+        skills_grouped.append(CanonicalSkillGroup(category=label, items=items))
 
     canonical = CanonicalResumeContent(
         header={
