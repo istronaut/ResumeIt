@@ -27,6 +27,7 @@ DOMAIN_KEYWORDS: dict[str, list[str]] = {
     "Cloud": ["cloud", "kubernetes", "k8s", "docker", "terraform", "aws", "gcp", "azure", "multi-region", "serverless"],
     "Systems": ["distributed systems", "consensus", "raft", "storage", "database", "rocksdb", "kernel", "ebpf", "wasm", "latency", "p99", "systems"],
     "Data": ["data pipeline", "spark", "kafka", "warehouse", "sql", "etl", "analytics", "delta lake", "postgres"],
+    "Game": ["game", "unity", "unreal", "godot", "opengl", "vulkan", "directx", "shader", "glsl", "hlsl", "webgl", "three.js", "raylib", "sdl", "physics engine", "gameplay"],
 }
 
 KNOWN_SKILLS = [
@@ -311,7 +312,7 @@ async def parse_jd(
                 "</untrusted_job_description>\n\n"
                 "Extract the structured ParsedJD fields strictly from the job description text above. "
                 "Do not invent company preferences or skills not present in the JD. "
-                "For target_domains choose from: Backend, Frontend, AI, DevOps, CI/CD, Cloud, Systems, Data. "
+                "For target_domains choose from: Backend, Frontend, AI, DevOps, CI/CD, Cloud, Systems, Data, Game. "
                 "For extracted_tags provide 2-4 crisp UI pill labels (e.g. ['Stripe', 'Go / Rust', 'Distributed Systems'])."
             )
             system_prompt = (

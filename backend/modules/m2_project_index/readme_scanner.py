@@ -86,6 +86,13 @@ def _heuristic_stage1(
         ("PostgreSQL", ["postgres", "psycopg", "pgx"]),
         ("Redis", ["redis"]),
         ("PyTorch", ["torch", "pytorch"]),
+        ("Unity", ["unity3d", "unityengine", ".unity"]),
+        ("Unreal Engine", ["unreal engine", ".uproject"]),
+        ("Godot", ["godot", "project.godot", ".gd"]),
+        ("OpenGL", ["opengl", "glfw", "glad", ".glsl"]),
+        ("Vulkan", ["vulkan", "vk_"]),
+        ("Three.js", ["three.js", "\"three\""]),
+        ("WebGL", ["webgl"]),
     ):
         if any(m in combined_low for m in markers):
             tech.append(label)
@@ -105,6 +112,10 @@ def _heuristic_stage1(
         domains.append("Cloud")
     if any(w in combined_low for w in ("raft", "consensus", "ebpf", "wasm", "distributed", "rocksdb")):
         domains.append("Systems")
+    if any(t in tech for t in ("Unity", "Unreal Engine", "Godot", "OpenGL", "Vulkan", "Three.js", "WebGL")) or any(
+        w in combined_low for w in ("game engine", "gamedev", "shader", "raylib", "sdl2", "pygame")
+    ):
+        domains.append("Game")
     if not domains:
         domains = ["Backend"]
 
@@ -166,7 +177,7 @@ async def scan_stage1_readme(
                 "Extract a factual Stage 1 index:\n"
                 "- summary: 1-sentence technical summary\n"
                 "- tech_stack: concrete languages, frameworks, infra tools actually referenced\n"
-                "- domains: choose all matching from [Backend, Frontend, AI, DevOps, CI/CD, Cloud, Systems, Data]\n"
+                "- domains: choose all matching from [Backend, Frontend, AI, DevOps, CI/CD, Cloud, Systems, Data, Game]\n"
                 "- claimed_features: up to 8 concrete implemented features claimed in README/manifests\n"
                 "- claimed_metrics: any quantified performance/scale/coverage claims (raw_text + metric_type)\n"
                 "Do NOT invent metrics or features not present in the README/manifests."

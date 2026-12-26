@@ -112,7 +112,7 @@ async def generate_domain_bullets(
                 f"Summary: {stage1.summary}\n\n"
                 f"Grounded claims:\n{claims_block}\n\n"
                 "Generate 2-5 concise, high-impact resume bullet points (max 24 words each, action verb first). "
-                "Tag each bullet with the specific domain(s) it serves from [Backend, Frontend, AI, DevOps, CI/CD, Cloud, Systems, Data] "
+                "Tag each bullet with the specific domain(s) it serves from [Backend, Frontend, AI, DevOps, CI/CD, Cloud, Systems, Data, Game] "
                 "so a full-stack repo can serve different role types. "
                 "Do NOT invent any metrics, numbers, or technologies absent from the grounded claims above. "
                 "Reference matching claim_ids in evidence_claim_ids when available."

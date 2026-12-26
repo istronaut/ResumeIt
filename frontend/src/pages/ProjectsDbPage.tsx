@@ -4,8 +4,8 @@ import type { ManualProjectInput, ProjectIndexRecord } from '../api/types';
 import { useJobStream } from '../api/useJobStream';
 import { Dialog } from '../components/ui/Dialog';
 
-const DOMAINS = ['All', 'Backend', 'Frontend', 'AI', 'DevOps', 'CI/CD', 'Cloud'];
-const EDITABLE_DOMAINS = ['Backend', 'Frontend', 'AI', 'DevOps', 'CI/CD', 'Cloud', 'Systems', 'Data'];
+const DOMAINS = ['All', 'Backend', 'Frontend', 'AI', 'DevOps', 'CI/CD', 'Cloud', 'Game'];
+const EDITABLE_DOMAINS = ['Backend', 'Frontend', 'AI', 'DevOps', 'CI/CD', 'Cloud', 'Systems', 'Data', 'Game'];
 
 interface ProjectsDbPageProps {
   notify: (msg: string) => void;
