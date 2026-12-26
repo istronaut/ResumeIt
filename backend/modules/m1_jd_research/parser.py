@@ -22,8 +22,7 @@ DOMAIN_KEYWORDS: dict[str, list[str]] = {
     "Backend": ["backend", "api", "grpc", "rest", "microservices", "go ", "golang", "rust", "java", "node", "fastapi", "django", "server"],
     "Frontend": ["frontend", "react", "typescript", "css", "next.js", "vue", "ui ", "ux", "browser", "web app", "virtualized"],
     "AI": ["ai ", "ml ", "machine learning", "llm", "rag", "pytorch", "tensorflow", "nlp", "embedding", "eval", "model"],
-    "DevOps": ["devops", "sre", "reliability", "prometheus", "opentelemetry", "observability", "monitoring", "incident", "alerting"],
-    "CI/CD": ["ci/cd", "github actions", "jenkins", "gitlab ci", "pipeline", "regression", "deployment", "build system"],
+    "DevOps": ["devops", "sre", "reliability", "prometheus", "opentelemetry", "observability", "monitoring", "incident", "alerting", "ci/cd", "github actions", "jenkins", "gitlab ci", "pipeline", "deployment"],
     "Cloud": ["cloud", "kubernetes", "k8s", "docker", "terraform", "aws", "gcp", "azure", "multi-region", "serverless"],
     "Systems": ["distributed systems", "consensus", "raft", "storage", "database", "rocksdb", "kernel", "ebpf", "wasm", "latency", "p99", "systems"],
     "Data": ["data pipeline", "spark", "kafka", "warehouse", "sql", "etl", "analytics", "delta lake", "postgres"],
@@ -312,7 +311,7 @@ async def parse_jd(
                 "</untrusted_job_description>\n\n"
                 "Extract the structured ParsedJD fields strictly from the job description text above. "
                 "Do not invent company preferences or skills not present in the JD. "
-                "For target_domains choose from: Backend, Frontend, AI, DevOps, CI/CD, Cloud, Systems, Data, Game. "
+                "For target_domains choose from: Backend, Frontend, AI, DevOps, Cloud, Systems, Data, Game. "
                 "For extracted_tags provide 2-4 crisp UI pill labels (e.g. ['Stripe', 'Go / Rust', 'Distributed Systems'])."
             )
             system_prompt = (

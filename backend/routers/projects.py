@@ -73,6 +73,15 @@ def _normalize_locator(name: str, display_locator: Optional[str], repo_url: Opti
     return f"manual/{slug}"
 
 
+def _normalize_domains(raw: list[str]) -> list[str]:
+    out: list[str] = []
+    for d in raw:
+        mapped = "DevOps" if d.strip().upper() == "CI/CD" else d.strip()
+        if mapped and mapped not in out:
+            out.append(mapped)
+    return out
+
+
 def load_project_record(project_id: str) -> Optional[ProjectIndexRecord]:
     with get_conn() as conn:
         row = conn.execute("SELECT * FROM projects WHERE project_id = ?", (project_id,)).fetchone()
@@ -84,7 +93,7 @@ def load_project_record(project_id: str) -> Optional[ProjectIndexRecord]:
     bullets = [
         ProjectBullet(
             bullet_id=b["bullet_id"],
-            domain_tags=json.loads(b["domain_tags_json"] or "[]"),
+            domain_tags=_normalize_domains(json.loads(b["domain_tags_json"] or "[]")),
             text=b["text"],
             metrics_mentioned=json.loads(b["metrics_json"] or "[]"),
             tech_keywords=json.loads(b["tech_keywords_json"] or "[]"),
@@ -119,7 +128,7 @@ def load_project_record(project_id: str) -> Optional[ProjectIndexRecord]:
         index_status=row["index_status"],
         primary_language=row["primary_language"],
         tech_stack=json.loads(row["tech_stack_json"] or "[]"),
-        domains=json.loads(row["domains_json"] or "[]"),
+        domains=_normalize_domains(json.loads(row["domains_json"] or "[]")),
         stage1_readme=Stage1Readme.model_validate_json(row["stage1_readme_json"]) if row["stage1_readme_json"] else None,
         stage2_verification=stage2,
         stage3_bullets=bullets,

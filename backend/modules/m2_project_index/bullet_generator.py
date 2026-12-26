@@ -205,7 +205,7 @@ async def _critique_and_refine_bullets(
         "1. Replace any vague phrasing or flagged filler words with the concrete architectural mechanism/symbol from GROUNDED EVIDENCE.\n"
         "2. Remove or merge redundant bullets so each bullet highlights a distinct subsystem or domain lens.\n"
         "3. STRICT GROUNDING: Strip any metric, percentage, latency, or technology not directly present in GROUNDED EVIDENCE.\n"
-        "4. Preserve accurate evidence_claim_ids and domain_tags from [Backend, Frontend, AI, DevOps, CI/CD, Cloud, Systems, Data, Game]."
+        "4. Preserve accurate evidence_claim_ids and domain_tags from [Backend, Frontend, AI, DevOps, Cloud, Systems, Data, Game]."
     )
     try:
         refined = await llm_router.generate_structured(
@@ -242,7 +242,7 @@ async def generate_domain_bullets(
                 f"{evidence_block}\n\n"
                 "Generate 3–5 high-signal, mechanism-first resume bullets grounded strictly in the evidence above. "
                 "For multi-domain repos, ensure distinct domain lenses so the project can serve different target roles. "
-                "Tag each bullet with domain_tags from [Backend, Frontend, AI, DevOps, CI/CD, Cloud, Systems, Data, Game] "
+                "Tag each bullet with domain_tags from [Backend, Frontend, AI, DevOps, Cloud, Systems, Data, Game] "
                 "and populate evidence_claim_ids with matching [clm_...] IDs from VERIFIED CODE & AST EVIDENCE."
             )
             draft = await llm_router.generate_structured(

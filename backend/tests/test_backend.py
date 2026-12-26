@@ -385,7 +385,7 @@ def test_manual_project_migration_crud_search_and_assembly(tmp_path: Path, monke
             "name": "edge-wasm-router",
             "display_locator": "github.com/aaravmehta/edge-wasm",
             "tech_stack": ["Rust", "Wasmtime", "Tokio", "GitHub Actions"],
-            "domains": ["Backend", "Systems", "CI/CD"],
+            "domains": ["Backend", "Systems", "DevOps"],
             "bullets": [
                 {
                     "text": "Engineered a sandboxed HTTP router in Wasmtime with sub-350us cold starts.",
@@ -393,7 +393,7 @@ def test_manual_project_migration_crud_search_and_assembly(tmp_path: Path, monke
                 },
                 {
                     "text": "Configured GitHub Actions benchmarks to block PRs introducing >5% tail-latency regression.",
-                    "domain_tags": ["CI/CD"],
+                    "domain_tags": ["DevOps"],
                 },
             ],
         },

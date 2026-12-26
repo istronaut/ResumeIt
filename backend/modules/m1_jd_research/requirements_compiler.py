@@ -126,7 +126,7 @@ def parse_edited_markdown(markdown: str, existing: RequirementsSpec) -> Requirem
     evidence: list[str] = []
     excludes: list[ExclusionRule] = []
 
-    known_domains = ("Backend", "Frontend", "AI", "DevOps", "CI/CD", "Cloud", "Systems", "Data", "Game")
+    known_domains = ("Backend", "Frontend", "AI", "DevOps", "Cloud", "Systems", "Data", "Game")
 
     for raw_line in markdown.splitlines():
         line = raw_line.strip()

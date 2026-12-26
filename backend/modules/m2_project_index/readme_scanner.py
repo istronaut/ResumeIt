@@ -104,10 +104,8 @@ def _heuristic_stage1(
         domains.append("Frontend")
     if any(t in tech for t in ("PyTorch",)) or any(w in combined_low for w in ("llm", "rag", "embedding", "eval")):
         domains.append("AI")
-    if any(t in tech for t in ("Docker", "Kubernetes", "Prometheus", "OpenTelemetry")):
+    if any(t in tech for t in ("Docker", "Kubernetes", "Prometheus", "OpenTelemetry", "GitHub Actions")):
         domains.append("DevOps")
-    if "GitHub Actions" in tech:
-        domains.append("CI/CD")
     if any(t in tech for t in ("Kubernetes", "Terraform")) or "aws" in combined_low:
         domains.append("Cloud")
     if any(w in combined_low for w in ("raft", "consensus", "ebpf", "wasm", "distributed", "rocksdb")):
@@ -177,7 +175,7 @@ async def scan_stage1_readme(
                 "Extract a factual Stage 1 index:\n"
                 "- summary: 1-sentence technical summary\n"
                 "- tech_stack: concrete languages, frameworks, infra tools actually referenced\n"
-                "- domains: choose all matching from [Backend, Frontend, AI, DevOps, CI/CD, Cloud, Systems, Data, Game]\n"
+                "- domains: choose all matching from [Backend, Frontend, AI, DevOps, Cloud, Systems, Data, Game]\n"
                 "- claimed_features: up to 8 concrete implemented features claimed in README/manifests\n"
                 "- claimed_metrics: any quantified performance/scale/coverage claims (raw_text + metric_type)\n"
                 "Do NOT invent metrics or features not present in the README/manifests."

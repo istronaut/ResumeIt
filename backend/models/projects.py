@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from .common import SCHEMA_VERSION, new_id, utc_now_iso
 
-CANONICAL_DOMAINS = ["Backend", "Frontend", "AI", "DevOps", "CI/CD", "Cloud", "Systems", "Data", "Game"]
+CANONICAL_DOMAINS = ["Backend", "Frontend", "AI", "DevOps", "Cloud", "Systems", "Data", "Game"]
 
 
 class ProjectSource(BaseModel):
