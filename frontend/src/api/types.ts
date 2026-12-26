@@ -50,6 +50,7 @@ export interface ContactInfo {
   linkedin: string;
   github: string;
   portfolio?: string | null;
+  leetcode?: string | null;
   other_links: { label: string; url: string }[];
 }
 

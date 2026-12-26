@@ -324,7 +324,7 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
       </div>
 
       <div className="grid-profile">
-        {/* Left Column */}
+        {/* Left Column: Read-Only Data Sources -> Achievements -> Other Credentials -> LaTeX Templates */}
         <div className="stack-lg">
           {/* Read-Only Data Sources */}
           <section className="folio-card">
@@ -396,70 +396,87 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
             </div>
           </section>
 
-          {/* Contact & Socials */}
+          {/* Achievements */}
           <section className="folio-card">
             <header className="folio-card__header">
               <div className="folio-card__title-group">
-                <span className="material-symbols-outlined" aria-hidden="true">person</span>
-                <h2 className="folio-card__title">Contact &amp; Socials</h2>
+                <span className="material-symbols-outlined" aria-hidden="true">emoji_events</span>
+                <h2 className="folio-card__title">Achievements</h2>
               </div>
+              <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setAchOpen(true)}>
+                + Add Achievement
+              </button>
             </header>
+            <div className="stack-sm">
+              {profile.achievements.length === 0 ? (
+                <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
+                  Add scholastic, co-curricular, or non-scholastic achievements.
+                </p>
+              ) : (
+                profile.achievements.map((a) => (
+                  <div key={a.id} className="folio-subcard">
+                    <div className="row-between">
+                      <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
+                        <span className="folio-badge folio-badge--strong">{a.category.replace('_', '-')}</span>
+                        <strong style={{ fontSize: 'var(--text-title-md)' }}>{a.title}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        className="folio-icon-btn folio-icon-btn--danger"
+                        aria-label={`Delete ${a.title}`}
+                        onClick={() =>
+                          setProfile({ ...profile, achievements: profile.achievements.filter((x) => x.id !== a.id) })
+                        }
+                      >
+                        <TrashIcon />
+                      </button>
+                    </div>
+                    <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>{a.description}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
 
-            <div className="profile-form-grid">
-              <label className="field">
-                <span className="field__label">Full Name</span>
-                <input
-                  type="text"
-                  className="folio-input"
-                  value={profile.contact.full_name}
-                  onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, full_name: e.target.value } })}
-                />
-              </label>
-              <label className="field">
-                <span className="field__label">Email</span>
-                <input
-                  type="email"
-                  className="folio-input"
-                  value={profile.contact.email}
-                  onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, email: e.target.value } })}
-                />
-              </label>
-              <label className="field">
-                <span className="field__label">Phone</span>
-                <input
-                  type="tel"
-                  className="folio-input tabular"
-                  value={profile.contact.phone}
-                  onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, phone: e.target.value } })}
-                />
-              </label>
-              <label className="field">
-                <span className="field__label">LinkedIn</span>
-                <input
-                  type="text"
-                  className="folio-input mono"
-                  value={profile.contact.linkedin}
-                  onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, linkedin: e.target.value } })}
-                />
-              </label>
-              <label className="field">
-                <span className="field__label">GitHub</span>
-                <input
-                  type="text"
-                  className="folio-input mono"
-                  value={profile.contact.github}
-                  onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, github: e.target.value } })}
-                />
-              </label>
-              <label className="field">
-                <span className="field__label">Location</span>
-                <input
-                  type="text"
-                  className="folio-input"
-                  value={profile.contact.location}
-                  onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, location: e.target.value } })}
-                />
-              </label>
+          {/* Other Credentials */}
+          <section className="folio-card">
+            <header className="folio-card__header">
+              <div className="folio-card__title-group">
+                <span className="material-symbols-outlined" aria-hidden="true">workspace_premium</span>
+                <h2 className="folio-card__title">Other Credentials</h2>
+              </div>
+              <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setCredOpen(true)}>
+                + Add Credential
+              </button>
+            </header>
+            <div className="stack-sm">
+              {profile.credentials.length === 0 ? (
+                <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
+                  Add patents, hackathons, research papers, or certifications.
+                </p>
+              ) : (
+                profile.credentials.map((c) => (
+                  <div key={c.id} className="folio-subcard">
+                    <div className="row-between">
+                      <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
+                        <span className="folio-badge folio-badge--strong">{c.type.replace('_', ' ')}</span>
+                        <strong style={{ fontSize: 'var(--text-title-md)' }}>{c.title}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        className="folio-icon-btn folio-icon-btn--danger"
+                        aria-label={`Delete ${c.title}`}
+                        onClick={() =>
+                          setProfile({ ...profile, credentials: profile.credentials.filter((x) => x.id !== c.id) })
+                        }
+                      >
+                        <TrashIcon />
+                      </button>
+                    </div>
+                    <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>{c.description}</p>
+                  </div>
+                ))
+              )}
             </div>
           </section>
 
@@ -535,96 +552,232 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
           </section>
         </div>
 
-        {/* Right Column */}
+        {/* Right Column: Contact & Socials -> Education -> Technical Skills */}
         <div className="stack-lg">
-          {/* Achievements */}
+          {/* Contact & Socials */}
+          <section className="folio-card">
+            <header className="folio-card__header">
+              <div className="folio-card__title-group">
+                <span className="material-symbols-outlined" aria-hidden="true">person</span>
+                <h2 className="folio-card__title">Contact &amp; Socials</h2>
+              </div>
+            </header>
+
+            <div className="profile-form-grid">
+              <label className="field">
+                <span className="field__label">Full Name</span>
+                <input
+                  type="text"
+                  className="folio-input"
+                  value={profile.contact.full_name}
+                  onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, full_name: e.target.value } })}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">Email</span>
+                <input
+                  type="email"
+                  className="folio-input"
+                  value={profile.contact.email}
+                  onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, email: e.target.value } })}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">Phone</span>
+                <input
+                  type="tel"
+                  className="folio-input tabular"
+                  value={profile.contact.phone}
+                  onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, phone: e.target.value } })}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">Location</span>
+                <input
+                  type="text"
+                  className="folio-input"
+                  value={profile.contact.location}
+                  onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, location: e.target.value } })}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">GitHub</span>
+                <input
+                  type="text"
+                  className="folio-input mono"
+                  placeholder="github.com/username"
+                  value={profile.contact.github}
+                  onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, github: e.target.value } })}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">LinkedIn</span>
+                <input
+                  type="text"
+                  className="folio-input mono"
+                  placeholder="linkedin.com/in/username"
+                  value={profile.contact.linkedin}
+                  onChange={(e) => setProfile({ ...profile, contact: { ...profile.contact, linkedin: e.target.value } })}
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">Portfolio Site</span>
+                <input
+                  type="url"
+                  className="folio-input mono"
+                  placeholder="https://yoursite.dev"
+                  value={profile.contact.portfolio || ''}
+                  onChange={(e) =>
+                    setProfile({
+                      ...profile,
+                      contact: { ...profile.contact, portfolio: e.target.value || null },
+                    })
+                  }
+                />
+              </label>
+              <label className="field">
+                <span className="field__label">LeetCode</span>
+                <input
+                  type="url"
+                  className="folio-input mono"
+                  placeholder="leetcode.com/u/username"
+                  value={profile.contact.leetcode || ''}
+                  onChange={(e) =>
+                    setProfile({
+                      ...profile,
+                      contact: { ...profile.contact, leetcode: e.target.value || null },
+                    })
+                  }
+                />
+              </label>
+            </div>
+          </section>
+
+          {/* Education (separate card, above Technical Skills) */}
           <section className="folio-card">
             <header className="folio-card__header">
               <div className="folio-card__title-group">
                 <span className="material-symbols-outlined" aria-hidden="true">school</span>
-                <h2 className="folio-card__title">Achievements</h2>
+                <h2 className="folio-card__title">Education</h2>
               </div>
-              <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setAchOpen(true)}>
-                + Add Achievement
+              <button
+                type="button"
+                className="folio-btn folio-btn--secondary folio-btn--sm"
+                onClick={() =>
+                  setProfile({
+                    ...profile,
+                    education: [
+                      ...profile.education,
+                      {
+                        id: `edu_${Date.now()}`,
+                        institution: '',
+                        degree: '',
+                        location: '',
+                        gpa: '',
+                        start_date: '',
+                        end_date: '',
+                        highlights: [],
+                      },
+                    ],
+                  })
+                }
+              >
+                + Add Education
               </button>
             </header>
+
             <div className="stack-sm">
-              {profile.achievements.length === 0 ? (
+              {profile.education.length === 0 ? (
                 <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
-                  Add scholastic, co-curricular, or non-scholastic achievements.
+                  Add your university, degree, GPA, and graduation date.
                 </p>
               ) : (
-                profile.achievements.map((a) => (
-                  <div key={a.id} className="folio-subcard">
+                profile.education.map((edu, idx) => (
+                  <div key={edu.id} className="folio-subcard" style={{ gap: 'var(--space-sm)' }}>
                     <div className="row-between">
-                      <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
-                        <span className="folio-badge folio-badge--strong">{a.category.replace('_', '-')}</span>
-                        <strong style={{ fontSize: 'var(--text-title-md)' }}>{a.title}</strong>
-                      </div>
+                      <span className="text-muted" style={{ fontSize: 'var(--text-label-md)', fontWeight: 500 }}>
+                        Entry {idx + 1}
+                      </span>
                       <button
                         type="button"
-                        className="folio-btn folio-btn--ghost folio-btn--sm"
+                        className="folio-icon-btn folio-icon-btn--danger"
+                        aria-label={`Remove education entry ${idx + 1}`}
                         onClick={() =>
-                          setProfile({ ...profile, achievements: profile.achievements.filter((x) => x.id !== a.id) })
+                          setProfile({
+                            ...profile,
+                            education: profile.education.filter((x) => x.id !== edu.id),
+                          })
                         }
                       >
-                        <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+                        <TrashIcon />
                       </button>
                     </div>
-                    <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>{a.description}</p>
+                    <div className="profile-form-grid">
+                      <label className="field">
+                        <span className="field__label">Institution</span>
+                        <input
+                          type="text"
+                          className="folio-input"
+                          value={edu.institution}
+                          onChange={(e) => {
+                            const next = [...profile.education];
+                            next[idx] = { ...edu, institution: e.target.value };
+                            setProfile({ ...profile, education: next });
+                          }}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field__label">Degree</span>
+                        <input
+                          type="text"
+                          className="folio-input"
+                          value={edu.degree}
+                          onChange={(e) => {
+                            const next = [...profile.education];
+                            next[idx] = { ...edu, degree: e.target.value };
+                            setProfile({ ...profile, education: next });
+                          }}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field__label">GPA</span>
+                        <input
+                          type="text"
+                          className="folio-input tabular"
+                          value={edu.gpa || ''}
+                          onChange={(e) => {
+                            const next = [...profile.education];
+                            next[idx] = { ...edu, gpa: e.target.value };
+                            setProfile({ ...profile, education: next });
+                          }}
+                        />
+                      </label>
+                      <label className="field">
+                        <span className="field__label">Graduation / Dates</span>
+                        <input
+                          type="text"
+                          className="folio-input"
+                          value={edu.end_date}
+                          onChange={(e) => {
+                            const next = [...profile.education];
+                            next[idx] = { ...edu, end_date: e.target.value };
+                            setProfile({ ...profile, education: next });
+                          }}
+                        />
+                      </label>
+                    </div>
                   </div>
                 ))
               )}
             </div>
           </section>
 
-          {/* Other Credentials */}
-          <section className="folio-card">
-            <header className="folio-card__header">
-              <div className="folio-card__title-group">
-                <span className="material-symbols-outlined" aria-hidden="true">workspace_premium</span>
-                <h2 className="folio-card__title">Other Credentials</h2>
-              </div>
-              <button type="button" className="folio-btn folio-btn--secondary folio-btn--sm" onClick={() => setCredOpen(true)}>
-                + Add Credential
-              </button>
-            </header>
-            <div className="stack-sm">
-              {profile.credentials.length === 0 ? (
-                <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
-                  Add patents, hackathons, research papers, or certifications.
-                </p>
-              ) : (
-                profile.credentials.map((c) => (
-                  <div key={c.id} className="folio-subcard">
-                    <div className="row-between">
-                      <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
-                        <span className="folio-badge folio-badge--strong">{c.type.replace('_', ' ')}</span>
-                        <strong style={{ fontSize: 'var(--text-title-md)' }}>{c.title}</strong>
-                      </div>
-                      <button
-                        type="button"
-                        className="folio-btn folio-btn--ghost folio-btn--sm"
-                        onClick={() =>
-                          setProfile({ ...profile, credentials: profile.credentials.filter((x) => x.id !== c.id) })
-                        }
-                      >
-                        <span className="material-symbols-outlined" aria-hidden="true">delete</span>
-                      </button>
-                    </div>
-                    <p className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>{c.description}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
-
-          {/* Technical Skills */}
+          {/* Technical Skills (separate card, below Education) */}
           <section className="folio-card">
             <header className="folio-card__header">
               <div className="folio-card__title-group">
                 <span className="material-symbols-outlined" aria-hidden="true">code</span>
-                <h2 className="folio-card__title">Technical Skills &amp; Education</h2>
+                <h2 className="folio-card__title">Technical Skills</h2>
               </div>
             </header>
             <div className="profile-form-grid">
@@ -656,81 +809,21 @@ export function ProfileSourcesPage({ templates, onTemplatesChanged, notify }: Pr
                   }
                 />
               </label>
+              <label className="field" style={{ gridColumn: '1 / -1' }}>
+                <span className="field__label">Frameworks &amp; Libraries (comma-separated)</span>
+                <input
+                  type="text"
+                  className="folio-input"
+                  value={profile.skills.frameworks.join(', ')}
+                  onChange={(e) =>
+                    setProfile({
+                      ...profile,
+                      skills: { ...profile.skills, frameworks: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) },
+                    })
+                  }
+                />
+              </label>
             </div>
-            {profile.education.length === 0 ? (
-              <button
-                type="button"
-                className="folio-btn folio-btn--secondary folio-btn--sm"
-                style={{ alignSelf: 'flex-start' }}
-                onClick={() =>
-                  setProfile({
-                    ...profile,
-                    education: [
-                      { id: `edu_${Date.now()}`, institution: '', degree: '', location: '', gpa: '', start_date: '', end_date: '', highlights: [] },
-                    ],
-                  })
-                }
-              >
-                + Add Education Entry
-              </button>
-            ) : (
-              profile.education.map((edu, idx) => (
-                <div key={edu.id} className="folio-subcard profile-form-grid">
-                  <label className="field">
-                    <span className="field__label">Institution</span>
-                    <input
-                      type="text"
-                      className="folio-input"
-                      value={edu.institution}
-                      onChange={(e) => {
-                        const next = [...profile.education];
-                        next[idx] = { ...edu, institution: e.target.value };
-                        setProfile({ ...profile, education: next });
-                      }}
-                    />
-                  </label>
-                  <label className="field">
-                    <span className="field__label">Degree</span>
-                    <input
-                      type="text"
-                      className="folio-input"
-                      value={edu.degree}
-                      onChange={(e) => {
-                        const next = [...profile.education];
-                        next[idx] = { ...edu, degree: e.target.value };
-                        setProfile({ ...profile, education: next });
-                      }}
-                    />
-                  </label>
-                  <label className="field">
-                    <span className="field__label">GPA</span>
-                    <input
-                      type="text"
-                      className="folio-input tabular"
-                      value={edu.gpa || ''}
-                      onChange={(e) => {
-                        const next = [...profile.education];
-                        next[idx] = { ...edu, gpa: e.target.value };
-                        setProfile({ ...profile, education: next });
-                      }}
-                    />
-                  </label>
-                  <label className="field">
-                    <span className="field__label">Graduation / Dates</span>
-                    <input
-                      type="text"
-                      className="folio-input"
-                      value={edu.end_date}
-                      onChange={(e) => {
-                        const next = [...profile.education];
-                        next[idx] = { ...edu, end_date: e.target.value };
-                        setProfile({ ...profile, education: next });
-                      }}
-                    />
-                  </label>
-                </div>
-              ))
-            )}
           </section>
         </div>
       </div>
