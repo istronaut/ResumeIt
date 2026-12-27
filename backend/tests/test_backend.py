@@ -543,3 +543,73 @@ async def test_code_first_discovery_and_rich_bullet_evidence(monkeypatch):
     assert "leveraged" in find_banned_filler("Leveraged Go to build a robust backend.")
     assert "robust" in find_banned_filler("Leveraged Go to build a robust backend.")
     assert find_banned_filler("Engineered a WAL-backed Raft log compactor in Go.") == []
+
+
+def test_jd_parser_summary_and_pdf_preview(tmp_path: Path, monkeypatch):
+    import backend.config as cfg
+    import backend.db.database as dbmod
+    import backend.modules.m1_jd_research.parser as jd_parser
+    import backend.routers.jds as jds_router
+
+    test_db = tmp_path / "jd_pdf_test.db"
+    uploads_dir = tmp_path / "uploads"
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+
+    monkeypatch.setattr(cfg, "DB_PATH", test_db)
+    monkeypatch.setattr(dbmod, "DB_PATH", test_db)
+    monkeypatch.setattr(jd_parser, "UPLOADS_DIR", uploads_dir)
+    monkeypatch.setattr(jds_router, "UPLOADS_DIR", uploads_dir)
+    init_db(test_db)
+
+    # Compile a tiny real PDF containing a sample JD
+    sample_jd_tex = (
+        r"\documentclass{article}\begin{document}"
+        r"Role: Senior Backend Engineer\\ Company: Stripe\\"
+        r"Requirements: Go, Rust, Kubernetes, PostgreSQL, p99 latency under 10ms."
+        r"\end{document}"
+    )
+    pdf_path = tmp_path / "stripe_jd.pdf"
+    comp = compile_latex_sandboxed(sample_jd_tex, engine="pdflatex", output_pdf_path=pdf_path)
+    assert comp.status == "success" and pdf_path.exists()
+
+    from backend.main import app
+
+    client = TestClient(app)
+
+    # 1. Text parse returns summary + key_takeaways
+    text_res = client.post(
+        "/api/jds/parse",
+        json={
+            "raw_text": (
+                "Role: Staff Systems Engineer\nCompany: Cloudflare\n"
+                "Build low-latency edge proxies in Rust and Go with Kubernetes and Prometheus.\n"
+                "Target p99 latency < 5ms."
+            )
+        },
+    )
+    assert text_res.status_code == 200, text_res.text
+    parsed_text = text_res.json()["parsed_jd"]
+    assert parsed_text["summary"]
+    assert len(parsed_text["key_takeaways"]) >= 1
+
+    # 2. PDF upload stores filename + file and GET /api/jds/{jd_id}/pdf streams it back
+    up_res = client.post(
+        "/api/jds/upload-pdf",
+        files={"file": ("stripe_backend_jd.pdf", pdf_path.read_bytes(), "application/pdf")},
+    )
+    assert up_res.status_code == 200, up_res.text
+    parsed_pdf = up_res.json()["parsed_jd"]
+    jd_id = parsed_pdf["jd_id"]
+    assert parsed_pdf["source_filename"] == "stripe_backend_jd.pdf"
+    assert parsed_pdf["summary"]
+    assert len(parsed_pdf["key_takeaways"]) >= 1
+
+    pdf_get = client.get(f"/api/jds/{jd_id}/pdf")
+    assert pdf_get.status_code == 200
+    assert pdf_get.headers["content-type"] == "application/pdf"
+    assert pdf_get.content.startswith(b"%PDF")
+
+    # Non-existent JD PDF returns 404
+    missing = client.get(f"/api/jds/{parsed_text['jd_id']}/pdf")
+    assert missing.status_code == 404
+

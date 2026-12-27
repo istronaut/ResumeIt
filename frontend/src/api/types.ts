@@ -144,10 +144,13 @@ export interface ParsedJD {
   role_title: string;
   seniority: string;
   location?: string | null;
+  summary?: string;
+  key_takeaways?: string[];
   target_domains: string[];
   required_skills: string[];
   preferred_skills: string[];
   emphasized_metrics: string[];
+  responsibilities?: string[];
   extracted_tags: string[];
   parse_warnings: string[];
   parsed_at: string;

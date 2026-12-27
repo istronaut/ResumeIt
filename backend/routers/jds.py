@@ -6,8 +6,10 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from backend.config import UPLOADS_DIR
 from backend.db.database import get_conn
 from backend.job_manager import job_manager
 from backend.models.common import utc_now_iso
@@ -128,6 +130,14 @@ async def upload_jd_pdf(file: UploadFile = File(...)) -> dict[str, Any]:
         "research_dossier": None,
         "requirements_spec": initial_req.model_dump() if initial_req else None,
     }
+
+
+@router.get("/{jd_id}/pdf")
+def get_jd_pdf(jd_id: str) -> FileResponse:
+    pdf_path = UPLOADS_DIR / f"{jd_id}.pdf"
+    if not pdf_path.exists():
+        raise HTTPException(status_code=404, detail="No uploaded PDF found for this JD session.")
+    return FileResponse(str(pdf_path), media_type="application/pdf")
 
 
 @router.get("/{jd_id}")

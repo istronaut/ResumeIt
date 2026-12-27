@@ -21,6 +21,8 @@ class ParsedJD(BaseModel):
     role_title: str = ""
     seniority: Literal["intern", "junior", "mid", "senior", "staff", "lead", "unknown"] = "unknown"
     location: Optional[str] = None
+    summary: str = ""
+    key_takeaways: list[str] = Field(default_factory=list)
     target_domains: list[str] = Field(default_factory=list)
     required_skills: list[str] = Field(default_factory=list)
     preferred_skills: list[str] = Field(default_factory=list)

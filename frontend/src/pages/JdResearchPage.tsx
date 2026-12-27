@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import type { JDSessionResponse, VerifiedClaim } from '../api/types';
 import { useJobStream } from '../api/useJobStream';
+import { PdfCanvasPreview } from '../components/builder/PdfCanvasPreview';
+import { Dialog } from '../components/ui/Dialog';
 
 interface JdResearchPageProps {
   activeJdId: string | null;
@@ -35,7 +37,15 @@ function ClaimCard({ heading, claims }: { heading: string; claims: VerifiedClaim
               <summary className="text-muted" style={{ fontSize: '11.5px', cursor: 'pointer' }}>
                 Verified quote
               </summary>
-              <blockquote className="mono text-muted" style={{ margin: '4px 0 0', fontSize: '11px', borderInlineStart: '2px solid var(--color-outline-variant)', paddingInlineStart: '8px' }}>
+              <blockquote
+                className="mono text-muted"
+                style={{
+                  margin: '4px 0 0',
+                  fontSize: '11px',
+                  borderInlineStart: '2px solid var(--color-outline-variant)',
+                  paddingInlineStart: '8px',
+                }}
+              >
                 “{c.exact_quote}”
               </blockquote>
             </details>
@@ -49,11 +59,14 @@ function ClaimCard({ heading, claims }: { heading: string; claims: VerifiedClaim
 export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, notify }: JdResearchPageProps) {
   const [sourceUrl, setSourceUrl] = useState('');
   const [rawText, setRawText] = useState('');
+  const [uploadedFilename, setUploadedFilename] = useState<string | null>(null);
+  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
   const [session, setSession] = useState<JDSessionResponse | null>(null);
   const [reqMarkdown, setReqMarkdown] = useState('');
   const [parsing, setParsing] = useState(false);
   const [savingMd, setSavingMd] = useState(false);
   const [researchJobId, setResearchJobId] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
 
   const { event: jobEvent, running: jobRunning } = useJobStream(
     researchJobId,
@@ -79,6 +92,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
         setSession(res);
         setSourceUrl(res.parsed_jd.source_url || '');
         setRawText(res.parsed_jd.raw_text || '');
+        setUploadedFilename(res.parsed_jd.source_filename || null);
         setReqMarkdown(res.requirements_spec?.rendered_markdown || '');
       })
       .catch(() => {});
@@ -94,6 +108,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
       const res = await api.parseJd({ raw_text: rawText, source_url: sourceUrl || undefined });
       setSession(res);
       setRawText(res.parsed_jd.raw_text || rawText);
+      setUploadedFilename(res.parsed_jd.source_filename || null);
       setReqMarkdown(res.requirements_spec?.rendered_markdown || '');
       onJdSelected(res.parsed_jd.jd_id);
       notify('JD parsed successfully.');
@@ -104,14 +119,18 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
     }
   }
 
-  async function handlePdfUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function processPdfFile(file: File) {
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      notify('Please select a .pdf file.');
+      return;
+    }
+    setUploadedFilename(file.name);
     setParsing(true);
     try {
       const res = await api.uploadJdPdf(file);
       setSession(res);
       setRawText(res.parsed_jd.raw_text);
+      setUploadedFilename(res.parsed_jd.source_filename || file.name);
       setReqMarkdown(res.requirements_spec?.rendered_markdown || '');
       onJdSelected(res.parsed_jd.jd_id);
       notify(`Parsed ${file.name}`);
@@ -119,12 +138,18 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
       notify(err instanceof Error ? err.message : 'PDF upload failed.');
     } finally {
       setParsing(false);
-      e.target.value = '';
     }
   }
 
+  async function handlePdfUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await processPdfFile(file);
+    e.target.value = '';
+  }
+
   async function handleRunResearch() {
-    let jdId = session?.parsed_jd.jd_id;
+    const jdId = session?.parsed_jd.jd_id;
     if (!jdId) {
       await handleParse();
       return;
@@ -160,6 +185,9 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
     }
   }
 
+  const parsed = session?.parsed_jd || null;
+  const activePdfName = uploadedFilename || parsed?.source_filename || null;
+  const hasUploadedPdf = Boolean(parsed?.source_filename);
   const dossier = session?.research_dossier;
   const statusLabel =
     dossier?.grounding_status === 'verified'
@@ -211,27 +239,78 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
       )}
 
       <div className="grid-3">
-        {/* Column 1: Target JD */}
+        {/* Column 1: Target JD + Parsed Summary & Breakdown */}
         <section className="ui-card">
           <header className="ui-card__header">
             <div className="ui-card__title-group">
               <span className="material-symbols-outlined" aria-hidden="true">work_outline</span>
               <h2 className="ui-card__title">Target Job Description</h2>
             </div>
-            <span className="mono text-muted">{session ? 'Parsed' : 'Input'}</span>
+            <span className="mono text-muted">{parsing ? 'Parsing...' : parsed ? 'Parsed' : 'Input'}</span>
+            {parsing && (
+              <div className="card-header-progress" role="progressbar" aria-label="Parsing job description">
+                <div className="card-header-progress__bar card-header-progress__bar--indeterminate" />
+              </div>
+            )}
           </header>
 
-          <label className="dropzone">
-            <div className="row-wrap" style={{ gap: 'var(--space-sm)' }}>
-              <span className="material-symbols-outlined text-muted" aria-hidden="true">upload_file</span>
-              <div className="stack-sm" style={{ gap: '1px' }}>
-                <span style={{ fontSize: 'var(--text-label-md)', fontWeight: 500 }}>Upload JD PDF</span>
-                <span className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>Select a local PDF file</span>
+          {/* PDF Upload Dropzone with Uploaded Filename & Preview */}
+          <div
+            className="dropzone"
+            style={dragOver ? { borderColor: 'var(--color-primary)', backgroundColor: 'var(--color-surface-container)' } : undefined}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              const file = e.dataTransfer.files?.[0];
+              if (file) void processPdfFile(file);
+            }}
+          >
+            <div className="row-wrap" style={{ gap: 'var(--space-sm)', minInlineSize: 0 }}>
+              <span className="material-symbols-outlined text-muted" aria-hidden="true">
+                {activePdfName ? 'picture_as_pdf' : 'upload_file'}
+              </span>
+              <div className="stack-sm" style={{ gap: '1px', minInlineSize: 0 }}>
+                <span
+                  className={activePdfName ? 'mono' : undefined}
+                  style={{
+                    fontSize: 'var(--text-label-md)',
+                    fontWeight: 600,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    maxInlineSize: '185px',
+                  }}
+                  title={activePdfName || 'Upload JD PDF'}
+                >
+                  {activePdfName || 'Upload JD PDF'}
+                </span>
+                <span className="text-muted" style={{ fontSize: 'var(--text-body-sm)' }}>
+                  {activePdfName ? 'PDF uploaded · Drop or replace' : 'Drop a PDF or browse local files'}
+                </span>
               </div>
             </div>
-            <span className="ui-badge ui-badge--strong">Choose PDF</span>
-            <input type="file" accept=".pdf" className="sr-only" onChange={handlePdfUpload} />
-          </label>
+            <div className="row-wrap" style={{ gap: '6px', flexShrink: 0 }}>
+              {hasUploadedPdf && parsed && (
+                <button
+                  type="button"
+                  className="ui-btn ui-btn--secondary ui-btn--sm"
+                  onClick={() => setPdfPreviewOpen(true)}
+                  title="Preview uploaded JD PDF"
+                >
+                  Preview
+                </button>
+              )}
+              <label className="ui-btn ui-btn--secondary ui-btn--sm" style={{ cursor: 'pointer' }}>
+                {activePdfName ? 'Replace' : 'Choose PDF'}
+                <input type="file" accept=".pdf" className="sr-only" onChange={handlePdfUpload} />
+              </label>
+            </div>
+          </div>
 
           <label className="field">
             <span className="field__label">JD Source URL</span>
@@ -247,9 +326,9 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
           <label className="field">
             <span className="field__label">Raw JD Text</span>
             <textarea
-              rows={11}
+              rows={7}
               className="ui-textarea"
-              placeholder="Paste the full job description text here..."
+              placeholder="Paste the full job description text here (or upload a PDF above)..."
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
             />
@@ -259,19 +338,113 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
             {parsing ? 'Parsing JD...' : 'Parse JD'}
           </button>
 
-          {session?.parsed_jd.parse_warnings && session.parsed_jd.parse_warnings.length > 0 && (
+          {parsed?.parse_warnings && parsed.parse_warnings.length > 0 && (
             <div className="ui-notice ui-notice--error">
               <span className="material-symbols-outlined" aria-hidden="true">warning</span>
-              <span>{session.parsed_jd.parse_warnings.join(' · ')}</span>
+              <span>{parsed.parse_warnings.join(' · ')}</span>
             </div>
           )}
 
-          {session && session.parsed_jd.extracted_tags.length > 0 && (
-            <div className="row-wrap" style={{ paddingBlockStart: 'var(--space-xs)', borderBlockStart: '1px solid var(--color-surface-container)' }}>
-              <span className="text-muted" style={{ fontSize: 'var(--text-label-md)' }}>Extracted:</span>
-              {session.parsed_jd.extracted_tags.map((t) => (
-                <span key={t} className="ui-badge mono">{t}</span>
-              ))}
+          {/* Key Summary — Important Stuff */}
+          {parsed && (parsed.summary || (parsed.key_takeaways && parsed.key_takeaways.length > 0)) && (
+            <div className="ui-subcard" style={{ gap: 'var(--space-xs)' }}>
+              <strong style={{ fontSize: 'var(--text-label-lg)' }}>Important Summary</strong>
+              {parsed.summary && (
+                <p style={{ fontSize: 'var(--text-body-sm)', lineHeight: 1.5 }}>{parsed.summary}</p>
+              )}
+              {parsed.key_takeaways && parsed.key_takeaways.length > 0 && (
+                <ul className="bullet-list" style={{ marginBlockStart: '4px' }}>
+                  {parsed.key_takeaways.map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {/* Structured Parsed Breakdown */}
+          {parsed && (
+            <div className="ui-subcard" style={{ gap: 'var(--space-sm)' }}>
+              <div className="row-between">
+                <strong style={{ fontSize: 'var(--text-label-lg)' }}>Parsed Details</strong>
+                {parsed.seniority && parsed.seniority !== 'unknown' && (
+                  <span className="ui-badge mono">{parsed.seniority}</span>
+                )}
+              </div>
+
+              <div className="stack-sm" style={{ gap: '4px', fontSize: 'var(--text-body-sm)' }}>
+                <div>
+                  <span className="text-muted">Company: </span>
+                  <strong>{parsed.company_name || 'Not detected'}</strong>
+                </div>
+                <div>
+                  <span className="text-muted">Role: </span>
+                  <strong>{parsed.role_title || 'Not detected'}</strong>
+                </div>
+                {parsed.location && (
+                  <div>
+                    <span className="text-muted">Location: </span>
+                    <span>{parsed.location}</span>
+                  </div>
+                )}
+              </div>
+
+              {parsed.target_domains.length > 0 && (
+                <div className="stack-sm" style={{ gap: '4px' }}>
+                  <span className="text-muted" style={{ fontSize: 'var(--text-label-md)' }}>Target Domains</span>
+                  <div className="row-wrap">
+                    {parsed.target_domains.map((d) => (
+                      <span key={d} className="ui-badge ui-badge--strong">{d}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {parsed.required_skills.length > 0 && (
+                <div className="stack-sm" style={{ gap: '4px' }}>
+                  <span className="text-muted" style={{ fontSize: 'var(--text-label-md)' }}>Required Skills</span>
+                  <div className="row-wrap">
+                    {parsed.required_skills.map((s) => (
+                      <span key={s} className="ui-badge mono">{s}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {parsed.preferred_skills.length > 0 && (
+                <div className="stack-sm" style={{ gap: '4px' }}>
+                  <span className="text-muted" style={{ fontSize: 'var(--text-label-md)' }}>Preferred Skills</span>
+                  <div className="row-wrap">
+                    {parsed.preferred_skills.map((s) => (
+                      <span key={s} className="ui-badge mono">{s}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {parsed.emphasized_metrics.length > 0 && (
+                <div className="stack-sm" style={{ gap: '4px' }}>
+                  <span className="text-muted" style={{ fontSize: 'var(--text-label-md)' }}>Emphasized Metrics</span>
+                  <div className="row-wrap">
+                    {parsed.emphasized_metrics.map((m) => (
+                      <span key={m} className="ui-badge">{m}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {parsed.responsibilities && parsed.responsibilities.length > 0 && (
+                <details>
+                  <summary className="text-muted" style={{ fontSize: 'var(--text-label-md)', cursor: 'pointer' }}>
+                    Key Responsibilities ({parsed.responsibilities.length})
+                  </summary>
+                  <ul className="bullet-list" style={{ marginBlockStart: '6px' }}>
+                    {parsed.responsibilities.map((r, i) => (
+                      <li key={i}>{r}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </div>
           )}
         </section>
@@ -282,7 +455,7 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
             <div className="ui-card__title-group">
               <span className="material-symbols-outlined" aria-hidden="true">fact_check</span>
               <h2 className="ui-card__title">
-                {session?.parsed_jd.company_name ? `${session.parsed_jd.company_name} Research` : 'Company Research'}
+                {parsed?.company_name ? `${parsed.company_name} Research` : 'Company Research'}
               </h2>
             </div>
             <span className="ui-badge">{statusLabel}</span>
@@ -352,6 +525,21 @@ export function JdResearchPage({ activeJdId, onJdSelected, onAssembleFromJd, not
           </footer>
         </section>
       </div>
+
+      {/* Uploaded JD PDF Preview Dialog */}
+      <Dialog
+        open={pdfPreviewOpen && Boolean(parsed?.jd_id)}
+        onClose={() => setPdfPreviewOpen(false)}
+        title={activePdfName || 'Uploaded JD PDF'}
+        subtitle="Original uploaded job description PDF"
+        maxWidth="860px"
+      >
+        {parsed && (
+          <div className="template-preview-surface">
+            <PdfCanvasPreview pdfUrl={`/api/jds/${parsed.jd_id}/pdf`} revisionKey={parsed.jd_id} />
+          </div>
+        )}
+      </Dialog>
     </main>
   );
 }

@@ -231,6 +231,22 @@ def _heuristic_parse_jd(
     elif target_domains:
         tags.append(target_domains[0])
 
+    dom_str = ", ".join(target_domains[:3]) or "Software Engineering"
+    skill_str = ", ".join(required_skills[:5]) or "core software engineering skills"
+    summary = (
+        f"{company_name or 'Target company'} is hiring for {role_title or 'an engineering role'} "
+        f"focused on {dom_str}, emphasizing {skill_str}."
+    )
+    takeaways: list[str] = []
+    if required_skills:
+        takeaways.append(f"Core stack: {', '.join(required_skills[:6])}")
+    if metric_terms:
+        takeaways.append(f"Key signals & metrics: {', '.join(metric_terms[:4])}")
+    if responsibilities:
+        takeaways.append(responsibilities[0][:140])
+    if len(responsibilities) > 1:
+        takeaways.append(responsibilities[1][:140])
+
     return ParsedJD(
         jd_id=jd_id,
         input_mode=input_mode,  # type: ignore[arg-type]
@@ -243,6 +259,8 @@ def _heuristic_parse_jd(
         role_title=role_title,
         seniority=seniority,  # type: ignore[arg-type]
         location=location,
+        summary=summary,
+        key_takeaways=takeaways[:4],
         target_domains=target_domains or ["Backend"],
         required_skills=required_skills,
         preferred_skills=[],
@@ -311,6 +329,7 @@ async def parse_jd(
                 "</untrusted_job_description>\n\n"
                 "Extract the structured ParsedJD fields strictly from the job description text above. "
                 "Do not invent company preferences or skills not present in the JD. "
+                "Provide a crisp 1-2 sentence 'summary' of the role and 3-4 'key_takeaways' highlighting the most important requirements and hiring signals. "
                 "For target_domains choose from: Backend, Frontend, AI, DevOps, Cloud, Systems, Data, Game. "
                 "For extracted_tags provide 2-4 crisp UI pill labels (e.g. ['Stripe', 'Go / Rust', 'Distributed Systems'])."
             )
