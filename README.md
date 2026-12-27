@@ -7,8 +7,8 @@ A local-first, read-only-safe automated LaTeX resume builder with a clean monoch
 ## Core Capabilities
 
 - **Strictly Read-Only Source Access:** Connects to GitHub (fine-grained read-only PAT or optional `gh` CLI) and user-specified local directories with zero write, push, or execution access.
-- **Grounded JD Parsing & Company Research (Module 1):** Parses job descriptions from PDF, URL, or raw text, researches engineering preferences from retrievable public sources with a deterministic pure-Python quote/URL verifier, and compiles an editable `requirements.md`.
-- **Incremental Projects DB & Deep Code Verification (Module 2):** Uses SHA/Merkle fingerprinting so unchanged repos are skipped. Scans `README.md` + manifests, selectively inspects source code via **Tree-sitter AST** (Go, Rust, Python, JS/TS), and generates multi-domain bullet banks (`Backend`, `Frontend`, `AI`, `DevOps`, `CI/CD`, `Cloud`, `Systems`, `Data`) linked to file/line evidence.
+- **Grounded JD Parsing & Company Research (Module 1):** Parses job descriptions from PDF (with filename indicator & in-browser PDF preview), URL, or raw text; shows an **Important Summary** and full **Parsed Details** breakdown; researches engineering preferences from retrievable public sources with a deterministic pure-Python quote/URL verifier; and compiles an editable `requirements.md`.
+- **Incremental Projects DB & Deep Code Verification (Module 2):** Uses SHA/Merkle fingerprinting so unchanged repos are skipped. Scans `README.md` + manifests, inspects source code via **Tree-sitter AST** (Go, Rust, Python, JS/TS) with code-first discovery and 2-pass self-critiqued bullet generation, supports manual project creation & editing of any project card, and tags bullets by domain (`Backend`, `Frontend`, `AI`, `DevOps`, `Cloud`, `Systems`, `Data`, `Game`).
 - **LaTeX Assembly, Live Toggle & Side Agent (Module 3):** Cross-validates `requirements.md` against your Projects DB and Profile, populates a selected `.tex` template, compiles PDFs locally in a sandboxed TeX Live runner, toggles between **Resume Preview** (PDF.js canvas) and **LaTeX Code** (CodeMirror 6 with error markers), and includes a **Resume Agent** chat that dry-run-compiles proposed edits before showing `Apply to LaTeX` diff cards.
 - **Immutable Resumes Archive:** Saves every generated or edited version (`v1.0`, `v1.1`, ...) alongside its frozen JD and `requirements.md` snapshot.
 
@@ -103,21 +103,22 @@ The top navigation bar mirrors the natural workflow across 5 screens.
 1. **Read-Only Data Sources:**
    - Click **Connect** next to GitHub and supply a fine-grained PAT with `Contents: Read-only` and `Metadata: Read-only` (or opt in to your existing `gh` CLI login). The token is stored locally outside SQLite and masked in API responses.
    - Click **+ Add directory** to register local project roots (e.g., `/home/you/Code/systems`). Both single repos and parent folders containing multiple repos are detected automatically.
-2. **Contact & Socials:** Enter your name, email, phone, LinkedIn, GitHub, and location. Contact PII stays local and is only injected during LaTeX rendering.
-3. **Achievements & Other Credentials:** Add **Achievements** (`Scholastic`, `Co-curricular`, `Non-scholastic`) and **Other Credentials** (`Patent`, `Hackathon`, `Research Paper`, `Certification`, `Other`).
-4. **Technical Skills & Education:** Populate your languages, infrastructure tools, and education entries so the generated resume contains zero hardcoded placeholders.
-5. **LaTeX Templates:** Three built-in TeX Live templates are ready out of the box—`jakes-resume.tex` (default), `deedy-minimal.tex`, and `academic-systems.tex`. Use **+ Add Template** to upload custom `.tex` files, **Set default** to pick your default, or **Browse** to inspect template source.
+2. **Contact & Socials:** Enter your name, email, phone, location, GitHub, LinkedIn, **Portfolio Site**, and **LeetCode** link. Contact PII stays local and is only injected during LaTeX rendering.
+3. **Education, Work Experience & Technical Skills:** Maintain separate cards for **Education**, **Work Experience**, and **8 granular Technical Skills** categories (*Languages*, *Frameworks & Libraries*, *Databases & Storage*, *Cloud Platforms*, *DevOps & Infrastructure*, *AI / ML & Data*, *Game & Graphics*, *Developer Tools & Protocols*) used for JD-aware prioritization.
+4. **Achievements & Other Credentials:** Add **Achievements** (`Scholastic`, `Co-curricular`, `Non-scholastic`, `Hackathon`) and **Other Credentials** (`Patent`, `Research Paper`, `Certification`, `Other`).
+5. **LaTeX Templates:** Three built-in TeX Live templates are ready out of the box—`jakes-resume.tex` (default), `deedy-minimal.tex`, and `academic-systems.tex`. Upload custom `.tex` files via **+ Add Template**, switch defaults with **Set default**, or use the **Rename**, **Delete**, and **Preview** icons. Template previews populate with your saved profile details, cache until the template or profile changes, and toggle between **Preview** and editable **LaTeX Code**.
 6. Click **Save Profile Changes** to persist updates.
 
 ### 2. `Projects DB`
-1. Click **Scan Changed Repos** to index your connected GitHub and local sources (live progress streams over SSE).
+1. Click **Scan Changed Repos** to index your connected GitHub and local sources (live progress streams over SSE), or click **+ Add Project** to add closed-source/custom projects manually.
    - Unchanged repos are skipped via SHA / Merkle fingerprinting.
-   - New or modified repos go through Stage 1 (`README.md` + manifest scan), Stage 2 (read-only Tree-sitter AST & claim verification), and Stage 3 (domain-tagged resume bullets).
-2. Use the search bar (powered by SQLite FTS5) and domain filter chips (`All`, `Backend`, `Frontend`, `AI`, `DevOps`, `CI/CD`, `Cloud`) to browse projects and multi-domain bullets.
-3. Click **Inspect Verified Files** on any card to review the claims ledger (`verified`, `partially verified`, `unverified`, `contradicted`), exact file paths, line ranges, symbols, and code snippets—or trigger **Run Deep Code Verification** on demand.
+   - New or modified repos go through Stage 1 (`README.md` + manifest scan), Stage 2 (read-only Tree-sitter AST verification + code-first discovery), and Stage 3 (evidence-rich 2-pass self-critiqued bullets).
+2. Use the search bar (powered by SQLite FTS5) and domain filter chips (`All`, `Backend`, `Frontend`, `AI`, `DevOps`, `Cloud`, `Game`) to browse projects.
+3. Click any domain tag chip on a project card to filter that card's bullets to only that domain.
+4. Use the top-right **`⋮`** menu on any card to **Edit** (pinning edits so rescans won't overwrite them), **Rescan & Verify** (with an inline progress bar on the card header divider), **Inspect Verified Files**, or **Delete**.
 
 ### 3. `JD & Research`
-1. **Target Job Description:** Upload a **JD PDF**, paste a **JD Source URL** (supports fast-path public ATS APIs like Greenhouse/Lever plus safe HTML extraction), or paste **Raw JD Text**, then click **Parse JD**.
+1. **Target Job Description:** Drag-and-drop or upload a **JD PDF** (displays filename + **Preview** modal), paste a **JD Source URL** (supports public ATS APIs like Greenhouse/Lever plus safe HTML extraction), or paste **Raw JD Text**, then click **Parse JD**. Review the **Important Summary** and **Parsed Details** breakdown right in the card.
 2. **Company Research:** Click **Re-run Research** to search public engineering blogs, docs, and hiring guides. Every card (`What they prefer`, `Why they prefer it`, `Profiles that succeed`) links to its source URL with an expandable **Verified quote**. Claims lacking a verified quote match inside a fetched page are automatically dropped.
 3. **`requirements.md`:** Click **Generate requirements.md** (or edit the Markdown directly and click **Save Edits**). Changes stay synced with the Resume Builder.
 4. Click **Assemble Resume** to cross-validate `requirements.md` against your Projects DB and Profile and jump directly into the builder.
